@@ -19,7 +19,9 @@ public enum HeadTrackingTool {
 final class HeadTracker: NSObject, CMHeadphoneMotionManagerDelegate {
     @ObservationIgnored private let manager = CMHeadphoneMotionManager()
     var connected = false
-    var pitch = 0.0, roll = 0.0, yaw = 0.0
+    var pitch = 0.0
+    var roll = 0.0
+    var yaw = 0.0
     var updates = 0
     var error: String?
     var available: Bool { manager.isDeviceMotionAvailable }

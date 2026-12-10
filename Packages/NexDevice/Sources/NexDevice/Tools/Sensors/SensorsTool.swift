@@ -38,8 +38,13 @@ final class SensorHub {
     @ObservationIgnored private let activity = CMMotionActivityManager()
     @ObservationIgnored private var proximityObserver: NSObjectProtocol?
 
-    var accel = Vector3(), gyro = Vector3(), magnet = Vector3(), attitude = Vector3()
-    var accelSeries = AxisSeries(), gyroSeries = AxisSeries(), magnetSeries = AxisSeries()
+    var accel = Vector3()
+    var gyro = Vector3()
+    var magnet = Vector3()
+    var attitude = Vector3()
+    var accelSeries = AxisSeries()
+    var gyroSeries = AxisSeries()
+    var magnetSeries = AxisSeries()
     var peakG = 0.0
     var pressureKPa: Double?
     var relativeAltitude: Double?
