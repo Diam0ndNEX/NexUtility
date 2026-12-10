@@ -43,7 +43,7 @@ enum TourCamera {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 2
         let image = UIGraphicsImageRenderer(bounds: bounds, format: format).image { _ in
-            for window in windows { window.drawHierarchy(in: window.frame, afterScreenUpdates: true) }
+            for window in windows { window.drawHierarchy(in: window.frame, afterScreenUpdates: false) }
         }
         counter += 1
         let file = String(format: "%@-%03d-%@%@.png", device, counter, prefix, name)
