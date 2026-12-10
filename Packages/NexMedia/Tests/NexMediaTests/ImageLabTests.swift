@@ -250,7 +250,8 @@ struct SeededRandom {
 @Suite struct StitchTests {
     /// A tall "page" cut into two overlapping screenshots with identical status and tab bars.
     private func screenshots() -> (CGImage, CGImage, page: CGImage) {
-        let page = Fixture.image(width: 300, height: 1400, seed: 11)
+        // Seed 12 has detail in the overlapping band (a perfectly flat overlap is ambiguous by nature).
+        let page = Fixture.image(width: 300, height: 1400, seed: 12)
         func shot(_ offset: Int) -> CGImage {
             try! ImageOps.draw(width: 300, height: 600) { ctx in
                 // Page content (top-left origin → CG origin flip).
