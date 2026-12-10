@@ -9,7 +9,9 @@ public enum NexMediaModule: ToolModule {
 
     @MainActor public static var tools: [ToolDescriptor] {
         [
-            // Add tools here, e.g. ExampleTool.descriptor,
+            // Image lab and privacy
+            ImageConvertTool.descriptor,
+            ImageResizeTool.descriptor,
         ]
     }
 }
