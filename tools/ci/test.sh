@@ -17,8 +17,6 @@ IPHONE=$(pick 'iPhone 1[789] Pro Max' '^iPhone 1[789]')
 IPAD=$(pick 'iPad Pro 13-inch \(M5\)|iPad Pro 13' '^iPad')
 [ -n "$IPHONE" ] && [ -n "$IPAD" ] || { echo "::error::no simulator"; xcrun simctl list devices available; exit 1; }
 xcrun simctl list devices | grep -E "$IPHONE|$IPAD"
-xcrun simctl boot "$IPHONE" 2>/dev/null || true
-xcrun simctl boot "$IPAD" 2>/dev/null || true
 
 SHOTS="$ROOT/build/shots"
 mkdir -p "$SHOTS"
@@ -40,6 +38,12 @@ if ! grep -q "TEST BUILD SUCCEEDED" build/build-for-testing.log; then
   cp build/build-for-testing.log build/test.log
   echo "::error::test build failed"; exit 1
 fi
+grep -A25 "Build Timing Summary" build/build-for-testing.log | grep -E "seconds" | sort -t'|' -k2 -rn | head -12 || true
+step "boot simulators"
+T2=$(date +%s)
+for id in "$IPHONE" "$IPAD"; do xcrun simctl boot "$id" 2>/dev/null || true; done
+for id in "$IPHONE" "$IPAD"; do xcrun simctl bootstatus "$id" -b >/dev/null 2>&1 || true; done
+echo "boot: $(( $(date +%s) - T2 )) s"
 step "xcodebuild test-without-building (iPhone + iPad)"
 DEST=(-destination "id=$IPHONE" -destination "id=$IPAD")
 ONLY=()
@@ -50,7 +54,7 @@ fi
 xcodebuild "${COMMON[@]}" "${DEST[@]}" ${ONLY[@]+"${ONLY[@]}"} -resultBundlePath build/tests.xcresult \
   -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 test-without-building 2>&1 | tee build/test.log \
   | grep -E "error:|✘|✔ Test run|Test Suite .* (passed|failed)|Executed [0-9]+ test|\*\* TEST|Test case .* failed|recorded an issue" || true
-echo "tests: $(( $(date +%s) - T1 )) s"
+echo "tests: $(( $(date +%s) - T2 )) s"
 grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" build/test.log || STATUS=1
 echo "Screenshots: $(ls "$SHOTS" | wc -l)"
 # Artifacts can't be downloaded from Claude's sandbox, so the screenshots also go into the log as small
