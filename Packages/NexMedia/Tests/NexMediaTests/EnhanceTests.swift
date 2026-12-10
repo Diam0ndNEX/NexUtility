@@ -125,9 +125,9 @@ import NexCore
 @Suite struct ZipExtractTests {
     /// Builds a small zip by hand (CRC left 0: the extractor doesn't check it).
     static func makeZip(_ entries: [(String, Data, deflate: Bool)]) throws -> URL {
-        var body = Data(), directory = Data()
-        func u16(_ v: Int) -> Data { withUnsafeBytes(of: UInt16(v).littleEndian) { Data($0) } }
-        func u32(_ v: Int) -> Data { withUnsafeBytes(of: UInt32(v).littleEndian) { Data($0) } }
+        var body = Data(), directory = Data(), zip = Data()
+        func u16(_ d: inout Data, _ v: Int) { withUnsafeBytes(of: UInt16(v).littleEndian) { d.append(contentsOf: $0) } }
+        func u32(_ d: inout Data, _ v: Int) { withUnsafeBytes(of: UInt32(v).littleEndian) { d.append(contentsOf: $0) } }
         for (name, content, deflate) in entries {
             var stored = content
             if deflate {
@@ -140,15 +140,24 @@ import NexCore
             let offset = body.count
             let nameData = Data(name.utf8)
             let method = deflate ? 8 : 0
-            body += u32(0x04034b50) + u16(20) + u16(0) + u16(method) + u16(0) + u16(0) + u32(0)
-            body += u32(stored.count) + u32(content.count) + u16(nameData.count) + u16(0) + nameData + stored
-            directory += u32(0x02014b50) + u16(20) + u16(20) + u16(0) + u16(method) + u16(0) + u16(0) + u32(0)
-            directory += u32(stored.count) + u32(content.count) + u16(nameData.count) + u16(0) + u16(0) + u16(0) + u16(0)
-            directory += u32(0) + u32(offset) + nameData
+            // Local header: signature, version, flags, method, time, date, crc, sizes, name length, extra length.
+            u32(&body, 0x04034b50)
+            for v in [20, 0, method, 0, 0] { u16(&body, v) }
+            for v in [0, stored.count, content.count] { u32(&body, v) }
+            u16(&body, nameData.count); u16(&body, 0)
+            body.append(nameData); body.append(stored)
+            // Central directory entry.
+            u32(&directory, 0x02014b50)
+            for v in [20, 20, 0, method, 0, 0] { u16(&directory, v) }
+            for v in [0, stored.count, content.count] { u32(&directory, v) }
+            for v in [nameData.count, 0, 0, 0, 0] { u16(&directory, v) }
+            u32(&directory, 0); u32(&directory, offset)
+            directory.append(nameData)
         }
-        var zip = body + directory
-        zip += u32(0x06054b50) + u16(0) + u16(0) + u16(entries.count) + u16(entries.count)
-        zip += u32(directory.count) + u32(body.count) + u16(0)
+        zip.append(body); zip.append(directory)
+        u32(&zip, 0x06054b50)
+        for v in [0, 0, entries.count, entries.count] { u16(&zip, v) }
+        u32(&zip, directory.count); u32(&zip, body.count); u16(&zip, 0)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("test-\(UUID().uuidString).zip")
         try zip.write(to: url)
         return url

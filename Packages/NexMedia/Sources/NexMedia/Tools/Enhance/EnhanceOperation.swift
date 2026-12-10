@@ -172,8 +172,10 @@ public struct EnhanceOperation: ToolOperation {
                 let needed = Int((max(target.width, target.height) / 4).rounded(.up))
                 let input = try ImageIOKit.image(url: url, maxPixel: min(needed, Int(max(size.width, size.height))))
                 let big = try Enhancer.aiUpscale(input, progress: progress)
-                let exact = (big.width == Int(target.width) && big.height == Int(target.height))
-                    ? big : try ImageOps.resize(big, .exact(width: Int(target.width), height: Int(target.height), mode: .stretch), allowUpscale: true)
+                var exact = big
+                if big.width != Int(target.width) || big.height != Int(target.height) {
+                    exact = try ImageOps.resize(big, .exact(width: Int(target.width), height: Int(target.height), mode: .stretch), allowUpscale: true)
+                }
                 return (exact, "Real-ESRGAN")
             }
             let input = try ImageIOKit.image(url: url)
