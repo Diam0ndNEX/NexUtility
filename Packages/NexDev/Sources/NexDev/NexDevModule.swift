@@ -12,6 +12,17 @@ public enum NexDevModule: ToolModule {
             TextToolkitTool.descriptor,
             TextStatsTool.descriptor,
             EncoderTool.descriptor,
+            JSONTool.descriptor,
+            RegexTool.descriptor,
+            DiffTool.descriptor,
+            TimestampTool.descriptor,
+            IdentifierTool.descriptor,
+            JWTTool.descriptor,
+            BaseConverterTool.descriptor,
+            UnicodeTool.descriptor,
+            URLParserTool.descriptor,
+            CronTool.descriptor,
+            ChmodTool.descriptor,
         ]
     }
 }
