@@ -37,7 +37,7 @@ final class UITour: XCTestCase {
     }
 
     private func shot(_ name: String) {
-        usleep(700_000) // let the screen settle
+        usleep(500_000) // let the screen settle
         counter += 1
         let png = XCUIScreen.main.screenshot().pngRepresentation
         let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
