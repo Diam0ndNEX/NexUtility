@@ -92,55 +92,60 @@ public enum SampleMedia {
         CMAudioFormatDescriptionCreate(allocator: nil, asbd: &asbd, layoutSize: 0, layout: nil, magicCookieSize: 0, magicCookie: nil,
                                        extensions: nil, formatDescriptionOut: &format)
 
-        func waitReady(_ input: AVAssetWriterInput) throws {
-            var spins = 0
-            while !input.isReadyForMoreMediaData {
-                if writer.status == .failed { throw writer.error ?? MediaError("Writing the sample failed.") }
-                usleep(2000); spins += 1
-                if spins > 5000 { throw MediaError("Writing the sample timed out.") }
+        // Feed whichever input is ready. Waiting on one input while the writer wants the other deadlocks
+        // (AVAssetWriter interleaves audio and video).
+        func appendAudioChunk() {
+            guard let aInput, let format, let tones else { audioDone = audioTotal; return }
+            let n = min(audioChunk, audioTotal - audioDone)
+            var pcm = [Int16](repeating: 0, count: n * 2)
+            for i in 0..<n {
+                let v = Int16(max(-1, min(1, sample(tones, at: Double(audioDone + i) / rate))) * 32_767)
+                pcm[2 * i] = v; pcm[2 * i + 1] = v
             }
+            var block: CMBlockBuffer?
+            let bytes = n * 4
+            CMBlockBufferCreateWithMemoryBlock(allocator: nil, memoryBlock: nil, blockLength: bytes, blockAllocator: nil,
+                                               customBlockSource: nil, offsetToData: 0, dataLength: bytes, flags: 0, blockBufferOut: &block)
+            guard let block else { audioDone = audioTotal; return }
+            _ = pcm.withUnsafeBytes { CMBlockBufferReplaceDataBytes(with: $0.baseAddress!, blockBuffer: block, offsetIntoDestination: 0, dataLength: bytes) }
+            var sb: CMSampleBuffer?
+            CMAudioSampleBufferCreateReadyWithPacketDescriptions(allocator: nil, dataBuffer: block, formatDescription: format,
+                                                                 sampleCount: n, presentationTimeStamp: CMTime(value: CMTimeValue(audioDone), timescale: CMTimeScale(rate)),
+                                                                 packetDescriptions: nil, sampleBufferOut: &sb)
+            if let sb { _ = aInput.append(sb) }
+            audioDone += n
         }
 
-        func writeAudio(until t: Double) throws {
-            guard let aInput, let format, let tones else { return }
-            while audioDone < audioTotal, Double(audioDone) / rate < t {
-                let n = min(audioChunk, audioTotal - audioDone)
-                var pcm = [Int16](repeating: 0, count: n * 2)
-                for i in 0..<n {
-                    let v = Int16(max(-1, min(1, sample(tones, at: Double(audioDone + i) / rate))) * 32_767)
-                    pcm[2 * i] = v; pcm[2 * i + 1] = v
+        var frame = 0
+        var videoFinished = false, audioFinished = aInput == nil
+        var idle = 0
+        while !videoFinished || !audioFinished {
+            if writer.status == .failed { throw writer.error ?? MediaError("Writing the sample failed.") }
+            var progressed = false
+            if !videoFinished, vInput.isReadyForMoreMediaData {
+                if frame < frames {
+                    guard let pool = adaptor.pixelBufferPool else { throw MediaError("No pixel buffer pool.") }
+                    var pb: CVPixelBuffer?
+                    CVPixelBufferPoolCreatePixelBuffer(nil, pool, &pb)
+                    if let pb {
+                        draw(pb, size: size, progress: Double(frame) / Double(max(frames - 1, 1)))
+                        adaptor.append(pb, withPresentationTime: CMTime(value: CMTimeValue(frame), timescale: fps))
+                    }
+                    frame += 1
+                } else {
+                    vInput.markAsFinished(); videoFinished = true
                 }
-                var block: CMBlockBuffer?
-                let bytes = n * 4
-                CMBlockBufferCreateWithMemoryBlock(allocator: nil, memoryBlock: nil, blockLength: bytes, blockAllocator: nil,
-                                                   customBlockSource: nil, offsetToData: 0, dataLength: bytes, flags: 0, blockBufferOut: &block)
-                guard let block else { return }
-                _ = pcm.withUnsafeBytes { CMBlockBufferReplaceDataBytes(with: $0.baseAddress!, blockBuffer: block, offsetIntoDestination: 0, dataLength: bytes) }
-                var sb: CMSampleBuffer?
-                CMAudioSampleBufferCreateReadyWithPacketDescriptions(allocator: nil, dataBuffer: block, formatDescription: format,
-                                                                     sampleCount: n, presentationTimeStamp: CMTime(value: CMTimeValue(audioDone), timescale: CMTimeScale(rate)),
-                                                                     packetDescriptions: nil, sampleBufferOut: &sb)
-                guard let sb else { return }
-                try waitReady(aInput)
-                _ = aInput.append(sb)
-                audioDone += n
+                progressed = true
+            }
+            if !audioFinished, let aInput, aInput.isReadyForMoreMediaData {
+                if audioDone < audioTotal { appendAudioChunk() } else { aInput.markAsFinished(); audioFinished = true }
+                progressed = true
+            }
+            if progressed { idle = 0 } else {
+                usleep(1000); idle += 1
+                if idle > 20_000 { throw MediaError("Writing the sample timed out.") }
             }
         }
-
-        for f in 0..<frames {
-            let t = Double(f) / Double(fps)
-            try writeAudio(until: t + 0.2)
-            try waitReady(vInput)
-            guard let pool = adaptor.pixelBufferPool else { throw MediaError("No pixel buffer pool.") }
-            var pb: CVPixelBuffer?
-            CVPixelBufferPoolCreatePixelBuffer(nil, pool, &pb)
-            guard let pb else { continue }
-            draw(pb, size: size, progress: Double(f) / Double(max(frames - 1, 1)))
-            adaptor.append(pb, withPresentationTime: CMTime(value: CMTimeValue(f), timescale: fps))
-        }
-        try writeAudio(until: .infinity)
-        vInput.markAsFinished()
-        aInput?.markAsFinished()
         let sem = DispatchSemaphore(value: 0)
         writer.finishWriting { sem.signal() }
         sem.wait()
