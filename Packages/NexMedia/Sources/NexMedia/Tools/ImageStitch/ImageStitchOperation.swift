@@ -230,22 +230,37 @@ public enum OverlapFinder {
         var footer = 0
         while footer < min(ha, hb) / 3, diff(top[ha - 1 - footer], bottom[hb - 1 - footer]) < 1.5 { footer += 1 }
         let window = max(12, min(80, (hb - header - footer) / 4))
-        // Start of the window in the bottom image: just under its header, moved down past flat areas.
-        var b0 = header + 2
-        while b0 + window < hb - footer, variance(bottom[b0..<(b0 + window)]) < 40 { b0 += window / 2 }
+        // Window in the bottom image: the first one under its header with enough row-to-row change. A window
+        // without vertical detail (flat areas, plain columns) would match at many heights.
+        func motion(_ start: Int) -> Double {
+            var m = 0.0
+            for k in start..<(start + window - 1) { m += diff(bottom[k], bottom[k + 1]) }
+            return m / Double(window - 1)
+        }
+        var b0 = -1
+        var bestMotion = (start: header + 2, value: -1.0)
+        var start = header + 2
+        while start + window <= hb - footer {
+            let m = motion(start)
+            if m >= 1.5 && variance(bottom[start..<(start + window)]) >= 40 { b0 = start; break }
+            if m > bestMotion.value { bestMotion = (start, m) }
+            start += 4
+        }
+        if b0 < 0 { b0 = bestMotion.start }
         guard b0 + window <= hb - footer else { return nil }
         var best: (row: Int, score: Double)?
         let lastStart = ha - footer - window
         guard lastStart > b0 else { return nil }
         for a0 in stride(from: lastStart, to: max(header, b0), by: -1) {
             var s = 0.0
+            let limit = (best?.score ?? 6) * Double(window)
             for k in 0..<window {
                 s += diff(top[a0 + k], bottom[b0 + k])
-                if s / Double(window) > 6 { break }
+                if s > limit { break }
             }
             let score = s / Double(window)
             if best == nil || score < best!.score { best = (a0, score) }
-            if score < 0.3 { break }
+            if score < 0.02 { break }
         }
         guard let best, best.score < 2.5 else { return nil }
         return Seam(cutTop: best.row, startBottom: b0)

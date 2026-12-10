@@ -427,7 +427,8 @@ struct SeededRandom {
         #expect(out.result.width == 150 && out.result.height == 100)
         let src = try ImageIOKit.source(out.result.output)
         #expect(abs(ImageIOKit.frameDelay(src, index: 0) - 0.25) < 0.011)
-        let gif = ImageIOKit.properties(src)[kCGImagePropertyGIFDictionary as String] as? [String: Any]
+        let container = (CGImageSourceCopyProperties(src, nil) as? [String: Any]) ?? [:]
+        let gif = container[kCGImagePropertyGIFDictionary as String] as? [String: Any]
         #expect(gif?[kCGImagePropertyGIFLoopCount as String] as? Int == 2)
         let split = try await GIFOperation(source: .split(out.result.output), outputFolder: Fixture.outputFolder())
             .run(options: o, context: Fixture.context())
