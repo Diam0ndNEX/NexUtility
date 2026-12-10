@@ -35,7 +35,7 @@ public struct ImageResult: Sendable, Identifiable, Hashable {
 
 /// The converter and compressor engine, shared by Convert, Resize and other tools.
 public struct ImageConvertOperation: ToolOperation {
-    public struct Options: Codable, Sendable, Equatable {
+    public struct Options: Codable, Sendable, Hashable {
         /// nil = same format as each input (when writable, else JPG).
         public var format: ImageFormat? = .jpeg
         public var quality: Double = 0.82

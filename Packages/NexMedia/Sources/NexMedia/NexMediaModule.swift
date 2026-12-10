@@ -15,6 +15,11 @@ public enum NexMediaModule: ToolModule {
             ImageStitchTool.descriptor,
             WatermarkTool.descriptor,
             ColorExtractTool.descriptor,
+            MetadataTool.descriptor,
+            RedactTool.descriptor,
+            IDPhotoTool.descriptor,
+            GIFMakerTool.descriptor,
+            HDRConvertTool.descriptor,
         ]
     }
 }

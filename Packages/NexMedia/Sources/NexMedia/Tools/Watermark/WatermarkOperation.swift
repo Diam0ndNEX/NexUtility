@@ -38,7 +38,7 @@ public enum GridPosition: String, CaseIterable, Codable, Sendable, Identifiable 
 
 /// Text or logo watermark over many images.
 public struct WatermarkOperation: ToolOperation {
-    public struct Options: Codable, Sendable, Equatable {
+    public struct Options: Codable, Sendable, Hashable {
         public var text = "© NexUtility"
         /// Absolute path of a logo image (PNG with transparency works best); nil = text only.
         public var logoPath: String?

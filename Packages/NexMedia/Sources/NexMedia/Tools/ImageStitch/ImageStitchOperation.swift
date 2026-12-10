@@ -11,7 +11,7 @@ public struct ImageStitchOperation: ToolOperation {
         public var title: String { rawValue.capitalized }
     }
 
-    public struct Options: Codable, Sendable, Equatable {
+    public struct Options: Codable, Sendable, Hashable {
         public var layout: Layout = .vertical
         public var columns = 2
         public var spacing = 0

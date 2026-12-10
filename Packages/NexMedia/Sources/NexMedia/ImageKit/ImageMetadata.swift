@@ -123,7 +123,7 @@ public enum ImageMetadata {
     // MARK: Editing
 
     /// Changes the metadata tool can make. All optional; nil = leave as is.
-    public struct Changes: Codable, Sendable, Equatable {
+    public struct Changes: Codable, Sendable, Hashable {
         public var policy: MetadataPolicy = .keep
         public var dateTaken: Date?
         /// Shift every capture date by this many seconds (wrong camera clock).

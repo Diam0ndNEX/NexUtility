@@ -331,3 +331,131 @@ struct SeededRandom {
         #expect(back.hex == c.hex)
     }
 }
+
+@Suite struct RedactionTests {
+    private func kinds(_ text: String, _ k: Set<RedactionKind> = Set(RedactionKind.detectable.filter { $0 != .allText })) -> [RedactionKind: [String]] {
+        var out: [RedactionKind: [String]] = [:]
+        for m in SensitiveText.find(in: text, kinds: k) { out[m.kind, default: []].append(String(text[m.range])) }
+        return out
+    }
+
+    @Test func checksums() {
+        #expect(SensitiveText.luhn("4111 1111 1111 1111"))
+        #expect(!SensitiveText.luhn("4111 1111 1111 1112"))
+        #expect(SensitiveText.ibanValid("AT61 1904 3002 3457 3201"))
+        #expect(SensitiveText.ibanValid("DE89370400440532013000"))
+        #expect(!SensitiveText.ibanValid("AT61 1904 3002 3457 3202"))
+    }
+
+    @Test func findsSensitiveText() {
+        #expect(kinds("Card for the deposit: 4111 1111 1111 1111")[.card] == ["4111 1111 1111 1111"])
+        #expect(kinds("Card 4111 1111 1111 1111")[.phone] == nil, "a card number is not also a phone number")
+        #expect(kinds("or mail anna.berger@example.com today")[.email] == ["anna.berger@example.com"])
+        #expect(kinds("IBAN AT61 1904 3002 3457 3201 BIC GIBAATWW")[.iban] == ["AT61 1904 3002 3457 3201"])
+        #expect(kinds("Call me at +43 660 1234567")[.phone]?.first?.contains("660") == true)
+        #expect(kinds("Nothing to see here, 12 apples")[.phone] == nil)
+        #expect(kinds("Hello", [.allText])[.allText] == ["Hello"])
+    }
+
+    @Test func burnsInSolidCover() throws {
+        let base = Fixture.image(width: 200, height: 100)
+        var style = RedactionRenderer.Style()
+        style.text = .solid; style.color = "#00FF00"; style.paddingPercent = 0
+        let region = RedactionRegion(kind: .email, rect: CGRect(x: 0.5, y: 0, width: 0.5, height: 0.5))
+        let out = try RedactionRenderer.apply(base, regions: [region], style: style)
+        let px = Fixture.pixels(out), orig = Fixture.pixels(base)
+        let inside = (20 * 200 + 160) * 4, outside = (80 * 200 + 20) * 4
+        #expect(px[inside] < 10 && px[inside + 1] > 245 && px[inside + 2] < 10)
+        #expect(abs(Int(px[outside]) - Int(orig[outside])) < 3)
+        let disabled = try RedactionRenderer.apply(base, regions: [RedactionRegion(kind: .email, rect: region.rect, enabled: false)], style: style)
+        #expect(Fixture.pixels(disabled) == orig)
+    }
+
+    @Test func blurDestroysDetail() throws {
+        let base = Fixture.image(width: 300, height: 300, seed: 5)
+        var style = RedactionRenderer.Style(); style.faces = .pixelate; style.paddingPercent = 0
+        let out = try RedactionRenderer.apply(base, regions: [RedactionRegion(kind: .face, rect: CGRect(x: 0, y: 0, width: 1, height: 1))], style: style)
+        #expect(Fixture.pixels(out) != Fixture.pixels(base))
+    }
+
+    @Test func detectsTextOnTheDemoScreenshot() async throws {
+        let shot = try #require(await MainActor.run { ImageDemo.screenshot().cgImage })
+        let found = try RedactionDetector.detect(shot, kinds: [.email, .card, .iban, .phone])
+        let kinds = Set(found.map(\.kind))
+        #expect(kinds.contains(.email) && kinds.contains(.card), "found \(found.map { "\($0.kind): \($0.text ?? "")" })")
+    }
+}
+
+@Suite struct IDPhotoTests {
+    @Test func pixelSizesMatchStandards() {
+        let eu = IDPhotoStandards.standard(id: "eu")
+        #expect(eu.pixels(dpi: 300) == (413, 531))
+        let us = IDPhotoStandards.standard(id: "us")
+        #expect(us.pixels(dpi: 300) == (600, 600))
+    }
+
+    @Test func cropPlacesHeadInRange() {
+        let face = FaceGeometry(crownY: 400, chinY: 1400, centerX: 1000, eyeY: 900, faceWidth: 700, roll: 0, yaw: 0,
+                                eyesOpen: true, faceCount: 1)
+        for s in IDPhotoStandards.all {
+            let plan = IDCropPlan.make(face: face, standard: s, dpi: 300)
+            let headMM = face.headHeight * plan.scale / 300 * 25.4
+            #expect(headMM >= s.headMinMM && headMM <= s.headMaxMM, "\(s.id): \(headMM)")
+            #expect(abs(plan.sourceRect.midX - 1000) < 1, "centred on the face")
+        }
+    }
+
+    @Test func printSheetLayouts() {
+        let eu = IDPhotoStandards.standard(id: "eu")
+        let l = PrintSheet.photo10x15.layout(for: eu)
+        #expect(l.cols == 2 && l.rows == 3)
+        let a4 = PrintSheet.a4.layout(for: eu)
+        #expect(a4.cols * a4.rows >= 20)
+        let sheet = try? IDPhotoEngine.sheet(Fixture.image(width: 413, height: 531), standard: eu, sheet: .photo10x15, dpi: 300)
+        #expect(sheet?.width == 1200 && sheet?.height == 1800)
+    }
+}
+
+@Suite struct GIFTests {
+    @Test func photosToGifAndBack() async throws {
+        let urls = try (0..<3).map { try Fixture.file(Fixture.image(width: 300, height: 200, seed: $0), .png) }
+        var o = GIFOperation.Options()
+        o.width = 150; o.photoDuration = 0.25; o.boomerang = true; o.loopCount = 2; o.caption = "Hi"
+        let out = try await GIFOperation(source: .images(urls), outputFolder: Fixture.outputFolder()).run(options: o, context: Fixture.context())
+        #expect(out.frameCount == 4) // 3 + 1 boomerang frame
+        #expect(ImageIOKit.frameCount(url: out.result.output) == 4)
+        #expect(out.result.width == 150 && out.result.height == 100)
+        let src = try ImageIOKit.source(out.result.output)
+        #expect(abs(ImageIOKit.frameDelay(src, index: 0) - 0.25) < 0.011)
+        let gif = ImageIOKit.properties(src)[kCGImagePropertyGIFDictionary as String] as? [String: Any]
+        #expect(gif?[kCGImagePropertyGIFLoopCount as String] as? Int == 2)
+        let split = try await GIFOperation(source: .split(out.result.output), outputFolder: Fixture.outputFolder())
+            .run(options: o, context: Fixture.context())
+        #expect(split.frameURLs.count == 4)
+    }
+
+    @Test func mp4AndWebP() async throws {
+        let urls = try (0..<4).map { try Fixture.file(Fixture.image(width: 320, height: 240, seed: $0), .png) }
+        for format in [AnimationFormat.mp4, .webp, .apng] {
+            var o = GIFOperation.Options()
+            o.format = format; o.width = 161
+            let out = try await GIFOperation(source: .images(urls), outputFolder: Fixture.outputFolder()).run(options: o, context: Fixture.context())
+            #expect(out.result.outputBytes > 0, "\(format)")
+            if format == .mp4 { #expect(out.result.width % 2 == 0 && out.result.height % 2 == 0) }
+            else { #expect(ImageIOKit.frameCount(url: out.result.output) == 4, "\(format)") }
+        }
+    }
+}
+
+@Suite struct HDRTests {
+    @Test func sdrToHdrAndBack() async throws {
+        let url = try Fixture.file(Fixture.image(width: 400, height: 300), .jpeg)
+        var o = HDRConvertOperation.Options()
+        o.direction = .toHDR
+        let hdr = try await HDRConvertOperation(urls: [url], outputFolder: Fixture.outputFolder()).run(options: o, context: Fixture.context())
+        #expect(hdr.first?.outputBytes ?? 0 > 0)
+        o.direction = .toSDR
+        let sdr = try await HDRConvertOperation(urls: [hdr[0].output], outputFolder: Fixture.outputFolder()).run(options: o, context: Fixture.context())
+        #expect(ImageIOKit.orientedSize(url: sdr[0].output) == CGSize(width: 400, height: 300))
+    }
+}
