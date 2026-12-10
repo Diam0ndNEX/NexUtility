@@ -40,8 +40,8 @@ public struct FramesOperation: ToolOperation {
     public func run(options: FramesOptions, context: JobContext) async throws -> MediaBatchResult {
         let scoped = input.startAccessingSecurityScopedResource()
         defer { if scoped { input.stopAccessingSecurityScopedResource() } }
-        let readable = try await MediaBridge.readable(input, workspace: context.workspace) { context.report($0 * 0.3, "Preparing \(input.lastPathComponent)") }
-        let asset = AVURLAsset(url: readable, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+        let source = try await MediaBridge.readable(input, workspace: context.workspace) { context.report($0 * 0.3, "Preparing \(input.lastPathComponent)") }
+        let asset = AVURLAsset(url: source, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
         let readable = (try? await asset.load(.isReadable)) == true
         let videoTracks = readable ? try await asset.loadTracks(withMediaType: .video) : []
         guard readable, !videoTracks.isEmpty else { throw MediaProbe.unsupported(input) }
