@@ -1,4 +1,4 @@
-# Every push to main: device IPA, all tests + UI tour (iPhone), UI tour (iPad) run side by side,
+# Every push to main: device IPA and tests (one simulator build, iPhone + iPad at once) run side by side,
 # then a release with both IPAs and the Flarestore source update. Logic lives in tools/ci and tools/source.
 name: Build
 
@@ -22,7 +22,7 @@ permissions:
 # waiting push builds next, older waiting ones are skipped.
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NEXUTILITY_CLEAN: ${{ github.event.inputs.clean || 'false' }}
@@ -30,6 +30,8 @@ env:
 jobs:
   ipa:
     name: Device IPA
+    # Pull requests only need the compile + unit test check (Mac runners are the bottleneck).
+    if: github.event_name != 'pull_request'
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -60,45 +62,41 @@ jobs:
             build/tools-bin
 
   test:
-    name: Tests (${{ matrix.device }})
+    name: Tests (iPhone + iPad)
     runs-on: xcode-27
-    timeout-minutes: 35
-    # The iPad run only takes screenshots for review; it never blocks a release.
-    continue-on-error: ${{ matrix.device == 'ipad' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        device: [iphone, ipad]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - name: Restore caches
         if: env.NEXUTILITY_CLEAN != 'true'
         uses: actions/cache/restore@v5
         with:
-          key: sim-${{ matrix.device }}-${{ github.run_id }}
-          restore-keys: sim-${{ matrix.device }}-
+          key: sim-${{ github.run_id }}
+          restore-keys: sim-
           path: |
             build/dd-sim
             build/tools-bin
       - name: Test
-        run: bash tools/ci/test.sh ${{ matrix.device }}
+        env:
+          NEXUTILITY_QUICK: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: bash tools/ci/test.sh
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: screenshots-${{ matrix.device }}
+          name: screenshots
           path: build/shots
           retention-days: 14
       - uses: actions/upload-artifact@v5
         if: failure()
         with:
-          name: test-log-${{ matrix.device }}
+          name: test-log
           path: build/test.log
           retention-days: 7
       - name: Save caches
         if: always() && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v5
         with:
-          key: sim-${{ matrix.device }}-${{ github.run_id }}
+          key: sim-${{ github.run_id }}
           path: |
             build/dd-sim
             build/tools-bin
@@ -125,7 +123,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for prefix in ipa- sim-iphone- sim-ipad-; do
+          for prefix in ipa-x27- sim-; do
             gh cache list -R "${{ github.repository }}" --key "$prefix" --sort created_at --order desc --limit 50 --json key -q '.[1:][].key' \
               | while read -r k; do gh cache delete "$k" -R "${{ github.repository }}" >/dev/null 2>&1 || true; done
           done

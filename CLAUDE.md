@@ -9,7 +9,7 @@
 - Push to main = new version (VERSION major.minor + run number), release with NexUtility.ipa and
   NexUtility-Check.ipa, Flarestore source on the `source` branch (raw URL). Never give Flarestore a github.com
   URL: it switches to a GitHub-releases view.
-- Workflow: `.github/workflows/build.yml` (jobs: Device IPA, Tests iphone/ipad, Release). Watch with
+- Workflow: `.github/workflows/build.yml` (jobs: Device IPA, Tests (iPhone + iPad), Release). Watch with
   `gh run list -R Diam0ndNEX/NexUtility -L 3` and `gh run view <id> --log-failed`; fix the first error only.
-- UI tour screenshots: artifact `screenshots-iphone` / `screenshots-ipad` of each run. Look at them after UI changes.
+- UI tour screenshots: artifact `screenshots` of each run. Look at them after UI changes.
 - Entitlements: tools/ci/entitlements. Main app only gets keys Capability Check proved survive signing.
