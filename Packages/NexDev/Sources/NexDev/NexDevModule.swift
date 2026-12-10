@@ -23,6 +23,10 @@ public enum NexDevModule: ToolModule {
             URLParserTool.descriptor,
             CronTool.descriptor,
             ChmodTool.descriptor,
+            RedactTool.descriptor,
+            LinkCleanerTool.descriptor,
+            NumberSequenceTool.descriptor,
+            TranscribeTool.descriptor,
         ]
     }
 }

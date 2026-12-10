@@ -56,7 +56,7 @@ public enum URLParserTool {
     public static let info = ToolInfo(
         id: id, title: "URL Parser and Builder",
         subtitle: "Split a URL into scheme, host, port, path, query and fragment, edit the parts, rebuild it",
-        symbol: "link.badge.plus", category: .developer,
+        symbol: "link.circle", category: .developer,
         keywords: ["url", "uri", "parse url", "query string", "parameters", "host", "port", "path", "fragment", "build url", "decode url"]
     )
     @MainActor public static var descriptor: ToolDescriptor { ToolDescriptor(info) { URLParserView() } }

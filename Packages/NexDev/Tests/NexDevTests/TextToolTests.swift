@@ -118,3 +118,71 @@ import Testing
         #expect(TextClean.apply(.stripMarkdown, to: "# Title\n**bold** and [link](http://x.y)") == "Title\nbold and link")
     }
 }
+
+@Suite struct RedactTests {
+    @Test func findsAndMasks() {
+        let t = "Mail anna@example.com, IBAN AT61 1904 3002 3457 3201, card 4111 1111 1111 1111, fake 1234 5678 9012 3456."
+        let m = TextRedactor.find(in: t, kinds: [.email, .iban, .card])
+        #expect(m.map(\.kind) == [.email, .iban, .card])
+        let out = TextRedactor.redact(t, matches: m, style: .label)
+        #expect(out == "Mail [EMAIL], IBAN [IBAN], card [CARD], fake 1234 5678 9012 3456.")
+        #expect(TextRedactor.redact(t, matches: [m[2]], style: .keepLast4).contains("**** **** **** 1111"))
+    }
+
+    @Test func checksums() {
+        #expect(TextRedactor.luhn("4111111111111111"))
+        #expect(!TextRedactor.luhn("4111111111111112"))
+        #expect(TextRedactor.validIBAN("DE89 3704 0044 0532 0130 00"))
+        #expect(!TextRedactor.validIBAN("DE89 3704 0044 0532 0130 01"))
+    }
+}
+
+@Suite struct LinkCleanerTests {
+    @Test func stripsTrackers() {
+        #expect(LinkCleaner.clean("https://example.com/a?id=7&utm_source=x&utm_medium=y&fbclid=abc").cleaned == "https://example.com/a?id=7")
+        #expect(LinkCleaner.clean("https://www.youtube.com/watch?v=dQw4w9WgXcQ&si=abc&feature=share").cleaned == "https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+        #expect(LinkCleaner.clean("https://open.spotify.com/track/123?si=xyz").cleaned == "https://open.spotify.com/track/123")
+        #expect(LinkCleaner.clean("https://www.amazon.de/dp/B0ABC/ref=sr_1_1?tag=aff-21&keywords=x").cleaned == "https://www.amazon.de/dp/B0ABC")
+        #expect(LinkCleaner.clean("https://x.com/user/status/1?s=20&t=abc").cleaned == "https://x.com/user/status/1")
+        #expect(!LinkCleaner.clean("https://example.com/?q=search").changed)
+    }
+
+    @Test func unwrapsRedirectsAndAMP() {
+        #expect(LinkCleaner.clean("https://www.google.com/url?q=https://example.com/page?utm_source=g&sa=D").cleaned == "https://example.com/page")
+        #expect(LinkCleaner.clean("https://l.facebook.com/l.php?u=https%3A%2F%2Fexample.org%2F&h=AT0").cleaned == "https://example.org/")
+        #expect(LinkCleaner.clean("https://www.google.com/amp/s/www.example.com/news/story").cleaned == "https://www.example.com/news/story")
+        #expect(LinkCleaner.clean("https://www.example.com/news/story/amp").cleaned == "https://www.example.com/news/story")
+    }
+
+    @Test func cleansLinksInText() {
+        let (out, results) = LinkCleaner.cleanAll(in: "See https://a.com/x?utm_campaign=1 and https://b.com/y")
+        #expect(out == "See https://a.com/x and https://b.com/y")
+        #expect(results.count == 2)
+    }
+}
+
+@Suite struct SequenceTests {
+    @Test func sequence() throws {
+        var o = SequenceOptions(); o.start = 8; o.step = 2; o.count = 3; o.padding = 3; o.prefix = "N"
+        #expect(try NumberSequence.generate(o) == ["N008", "N010", "N012"])
+        o = SequenceOptions(); o.start = 0.5; o.step = 0.25; o.count = 3; o.decimals = 2
+        #expect(try NumberSequence.generate(o) == ["0.50", "0.75", "1.00"])
+        o = SequenceOptions(); o.start = -2; o.count = 2; o.padding = 2
+        #expect(try NumberSequence.generate(o) == ["-02", "-01"])
+    }
+
+    @Test func randomNoRepeats() throws {
+        var o = SequenceOptions(); o.random = true; o.randomMin = 1; o.randomMax = 45; o.count = 45
+        let v = try NumberSequence.generate(o)
+        #expect(Set(v).count == 45)
+        o.count = 46
+        #expect(throws: CodecError.self) { try NumberSequence.generate(o) }
+    }
+
+    @Test func subtitles() {
+        let segs = SubtitleWriter.group(words: [("Hello", 0, 0.5), ("world", 0.6, 1.0), ("again", 3.0, 3.4)])
+        #expect(segs.count == 2)
+        #expect(SubtitleWriter.render(segs, as: .srt) == "1\n00:00:00,000 --> 00:00:01,000\nHello world\n\n2\n00:00:03,000 --> 00:00:03,400\nagain\n")
+        #expect(SubtitleWriter.render(segs, as: .vtt).hasPrefix("WEBVTT\n\n00:00:00.000 --> 00:00:01.000\nHello world\n"))
+    }
+}
