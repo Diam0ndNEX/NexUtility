@@ -1,0 +1,98 @@
+--- a/plzma_extract_callback.cpp	2026-12-10 17:54:46.057746588 +0000
++++ b/plzma_extract_callback.cpp	2026-12-10 18:05:10.751623980 +0000
+@@ -288,8 +288,19 @@
+                 switch (operationResult) {
+                     case NOperationResult::kOK:
+                         return S_OK;
+-                    default:
+-                        _exception = Exception::create(plzma_error_code_internal, "Item extracted with error.", __FILE__, __LINE__);
++                    default: {
++                        /* NexUtility patch: say why, so wrong passwords and CRC errors can be told apart. */
++                        const char * what = "Item extracted with error.";
++                        switch (operationResult) {
++                            case NOperationResult::kWrongPassword: what = "NEX:WRONG_PASSWORD"; break;
++                            case NOperationResult::kCRCError: what = "NEX:CRC_ERROR"; break;
++                            case NOperationResult::kDataError: what = "NEX:DATA_ERROR"; break;
++                            case NOperationResult::kUnsupportedMethod: what = "NEX:UNSUPPORTED_METHOD"; break;
++                            case NOperationResult::kUnexpectedEnd: what = "NEX:UNEXPECTED_END"; break;
++                            default: break;
++                        }
++                        _exception = Exception::create(plzma_error_code_internal, what, __FILE__, __LINE__);
++                    }
+                         _result = E_FAIL;
+                         break;
+                 }
+--- a/plzma_encoder_impl.cpp	2026-12-10 17:54:46.057746588 +0000
++++ b/plzma_encoder_impl.cpp	2026-12-10 18:13:36.844657223 +0000
+@@ -114,8 +114,8 @@
+             switch (propID) {
+                 case kpidIsAnti: prop = false; break;
+                 case kpidPath: prop = _source.archivePath.wide(); break;
+-                case kpidIsDir: prop = false; break;
+-                case kpidSize: prop = _source.stat.size; break;
++                case kpidIsDir: prop = _source.isDir; break; // NexUtility patch
++                case kpidSize: prop = _source.isDir ? (UInt64)0 : (UInt64)_source.stat.size; break;
+                 //case kpidAttrib: prop = dirItem.Attrib; break; // 9
+                 case kpidCTime: prop = UnixTimeToFILETIME(_source.stat.timestamp.creation); break;
+                 case kpidATime: prop = UnixTimeToFILETIME(_source.stat.timestamp.last_access); break;
+@@ -163,6 +163,10 @@
+                 return _result;
+             }
+             
++            if (_source.isDir) { // NexUtility patch: folders have no data
++                *inStream = nullptr;
++                return S_OK;
++            }
+             if (!_source.stream) {
+                 _source.stream = SharedPtr<InStreamBase>(new InFileStream(static_cast<Path &&>(_source.path)));
+             }
+@@ -361,6 +365,15 @@
+                 if (subDir.files.count() > 0) {
+                     subDir.path = static_cast<Path &&>(addedPath.path);
+                     _subDirs.push(static_cast<AddedSubDir &&>(subDir));
++                } else { // NexUtility patch: keep an empty folder as a folder entry
++                    AddedFile item;
++                    item.stat = addedPath.path.stat();
++                    item.stat.size = 0;
++                    item.path = static_cast<Path &&>(addedPath.path);
++                    item.archivePath = static_cast<Path &&>(rootArchivePath);
++                    item.isDir = true;
++                    _files.push(static_cast<AddedFile &&>(item));
++                    itemsCount++;
+                 }
+             } else {
+                 AddedFile item;
+@@ -381,6 +394,7 @@
+         }
+         _source.close();
+         _source.itemIndex = index;
++        _source.isDir = false; // NexUtility patch
+         
+         for (plzma_size_t i = 0, n = _subDirs.count(); i < n; i++) {
+             const auto & subDir = _subDirs.at(i);
+@@ -403,6 +417,7 @@
+             _source.path = file.path;
+             _source.archivePath = file.archivePath;
+             _source.stat = file.stat;
++            _source.isDir = file.isDir; // NexUtility patch
+             return S_OK;
+         }
+         index -= count;
+--- a/plzma_encoder_impl.hpp	2026-12-10 17:54:46.057746588 +0000
++++ b/plzma_encoder_impl.hpp	2026-12-10 18:13:36.843871903 +0000
+@@ -81,6 +81,7 @@
+             Path path;
+             Path archivePath;
+             plzma_path_stat stat;
++            bool isDir = false; // NexUtility patch: empty folders are stored as folder entries
+         };
+         struct AddedSubDir final {
+             Path path;
+@@ -103,6 +104,7 @@
+             SharedPtr<InStreamBase> stream;
+             plzma_path_stat stat;
+             UInt32 itemIndex;
++            bool isDir = false; // NexUtility patch
+             void close() {
+                 if (stream) {
+                     stream->close();
