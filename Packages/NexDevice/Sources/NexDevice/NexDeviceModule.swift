@@ -9,7 +9,28 @@ public enum NexDeviceModule: ToolModule {
 
     @MainActor public static var tools: [ToolDescriptor] {
         [
-            // Add tools here, e.g. ExampleTool.descriptor,
+            MonitorTool.descriptor,
+            SystemInfoTool.descriptor,
+            DisplayTestTool.descriptor,
+            TouchTestTool.descriptor,
+            SensorsTool.descriptor,
+            GPSTool.descriptor,
+            FaceIDTestTool.descriptor,
+            CameraTestTool.descriptor,
+            LiDARTestTool.descriptor,
+            ButtonTestTool.descriptor,
+            SpeakerMicTestTool.descriptor,
+            ToneGeneratorTool.descriptor,
+            HapticsTestTool.descriptor,
+            AudioRouteTool.descriptor,
+            HeadTrackingTool.descriptor,
+            BluetoothScannerTool.descriptor,
+            NFCReaderTool.descriptor,
+            ControllerTestTool.descriptor,
+            SoundMeterTool.descriptor,
+            StorageSpeedTool.descriptor,
+            StressTestTool.descriptor,
+            ClipboardTool.descriptor,
         ]
     }
 }
