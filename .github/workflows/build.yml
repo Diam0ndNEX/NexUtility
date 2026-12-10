@@ -6,7 +6,11 @@ on:
   push:
     branches: [main]
     paths-ignore: ["**.md", "docs/*.md"]
+  # Mac runners are scarce: draft PRs don't build on every push. A PR checks when it is marked ready
+  # (and on later pushes while ready). A thread wanting a check of a draft branch runs:
+  #   gh api -X POST repos/Diam0ndNEX/NexUtility/actions/workflows/build.yml/dispatches -f ref=<branch>
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
     inputs:
       clean:
@@ -20,9 +24,10 @@ permissions:
 
 # Several threads push to main: a running build always finishes (so releases keep coming); only the newest
 # waiting push builds next, older waiting ones are skipped.
+# Branches and PRs: a newer push cancels the older check (one run per branch at a time).
 concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: build-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
   NEXUTILITY_CLEAN: ${{ github.event.inputs.clean || 'false' }}
@@ -30,8 +35,8 @@ env:
 jobs:
   ipa:
     name: Device IPA
-    # Pull requests only need the compile + unit test check (Mac runners are the bottleneck).
-    if: github.event_name != 'pull_request'
+    # Only main builds the device IPA; branches and PRs get the compile + unit test check.
+    if: github.ref == 'refs/heads/main'
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -63,6 +68,8 @@ jobs:
 
   test:
     name: Tests (iPhone + iPad)
+    # Draft PRs skip (use workflow_dispatch on the branch for an on-demand check).
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -78,7 +85,7 @@ jobs:
             build/tools-bin
       - name: Test
         env:
-          NEXUTILITY_QUICK: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+          NEXUTILITY_QUICK: ${{ github.ref != 'refs/heads/main' && '1' || '0' }}
         run: bash tools/ci/test.sh
       - uses: actions/upload-artifact@v5
         if: always()

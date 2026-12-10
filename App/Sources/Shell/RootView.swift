@@ -45,7 +45,7 @@ struct RootView: View {
                         try? await Task.sleep(nanoseconds: 2_500_000_000)
                         while router.tourStepName != "end" {
                             router.advanceTour()
-                            try? await Task.sleep(nanoseconds: 2_600_000_000)
+                            try? await Task.sleep(nanoseconds: 4_500_000_000)
                         }
                     }
             }
