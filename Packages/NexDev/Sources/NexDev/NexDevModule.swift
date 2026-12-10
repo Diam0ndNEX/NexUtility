@@ -9,7 +9,9 @@ public enum NexDevModule: ToolModule {
 
     @MainActor public static var tools: [ToolDescriptor] {
         [
-            // Add tools here, e.g. ExampleTool.descriptor,
+            TextToolkitTool.descriptor,
+            TextStatsTool.descriptor,
+            EncoderTool.descriptor,
         ]
     }
 }
