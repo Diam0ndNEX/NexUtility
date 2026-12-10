@@ -20,7 +20,8 @@ struct DocsFileList: View {
     @State private var passwordText = ""
     @State private var passwordWrong = false
     @State private var showingPassword = false
-    @State private var showingFolder = false
+    @State private var showingImporter = false
+    @State private var pickingFolder = false
 
     private var types: [UTType] {
         var t: [UTType] = []
@@ -39,12 +40,14 @@ struct DocsFileList: View {
         .onDelete { sources.remove(atOffsets: $0) }
 
         HStack(spacing: 16) {
-            FilePickerButton(sources.isEmpty || single ? addTitle : "Add More", types: types, multiple: !single) { add($0) }
+            // One importer for both buttons: two .fileImporter modifiers side by side can leave
+            // the picker's Open button doing nothing.
+            Button { pickingFolder = false; showingImporter = true } label: {
+                Label(sources.isEmpty || single ? addTitle : "Add More", systemImage: "folder")
+            }
+            .keyboardShortcut("o", modifiers: .command)
             if !single {
-                Button { showingFolder = true } label: { Label("Add Folder", systemImage: "folder.badge.plus") }
-                    .fileImporter(isPresented: $showingFolder, allowedContentTypes: [.folder]) { result in
-                        if case .success(let folder) = result { add(DocsFolder.files(in: folder, pdfs: allowPDFs, images: allowImages)) }
-                    }
+                Button { pickingFolder = true; showingImporter = true } label: { Label("Add Folder", systemImage: "folder.badge.plus") }
             }
             Spacer()
             if sources.count > 1 {
@@ -52,6 +55,15 @@ struct DocsFileList: View {
             }
         }
         .buttonStyle(.borderless)
+        .fileImporter(isPresented: $showingImporter, allowedContentTypes: pickingFolder ? [.folder] : types,
+                      allowsMultipleSelection: !pickingFolder && !single) { result in
+            guard case .success(let urls) = result else { return }
+            if pickingFolder, let folder = urls.first {
+                add(DocsFolder.files(in: folder, pdfs: allowPDFs, images: allowImages))
+            } else {
+                add(urls)
+            }
+        }
         .alert("Password Needed", isPresented: $showingPassword) {
             SecureField("Password", text: $passwordText)
             Button("Unlock") { unlock() }
@@ -155,8 +167,27 @@ enum DocsFolder {
 
     static func files(in folder: URL, pdfs: Bool, images: Bool) -> [URL] {
         if !open.contains(folder), folder.startAccessingSecurityScopedResource() { open.insert(folder) }
-        let items = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil,
-                                                                  options: [.skipsHiddenFiles])) ?? []
+        let fm = FileManager.default
+        let raw = (try? fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.ubiquitousItemDownloadingStatusKey],
+                                               options: [])) ?? []
+        // iCloud Drive files that aren't on the device yet: older systems list them as hidden
+        // ".Name.pdf.icloud" placeholders. Map them to their real names and ask iCloud to fetch them;
+        // opening goes through a coordinated read, which waits for the download.
+        let items: [URL] = raw.compactMap { url in
+            var name = url.lastPathComponent
+            if name.hasPrefix("."), name.hasSuffix(".icloud") {
+                name = String(name.dropFirst().dropLast(".icloud".count))
+                let real = folder.appendingPathComponent(name)
+                try? fm.startDownloadingUbiquitousItem(at: real)
+                return real
+            }
+            if name.hasPrefix(".") { return nil }
+            if let status = try? url.resourceValues(forKeys: [.ubiquitousItemDownloadingStatusKey]).ubiquitousItemDownloadingStatus,
+               status == .notDownloaded {
+                try? fm.startDownloadingUbiquitousItem(at: url)
+            }
+            return url
+        }
         return items.filter { url in
             (pdfs && url.pathExtension.lowercased() == "pdf") || (images && ImageLoader.isImage(url))
         }

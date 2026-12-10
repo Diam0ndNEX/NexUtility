@@ -125,6 +125,17 @@ public final class ScopedAccess: @unchecked Sendable {
     private var started: [URL] = []
     public init(_ urls: [URL]) {
         for url in urls where url.startAccessingSecurityScopedResource() { started.append(url) }
+        for url in urls { Self.ensureLocal(url) }
+    }
+
+    /// iCloud Drive files may not be on the device yet. A coordinated read waits until iCloud
+    /// has downloaded the file; local files return at once. Call off the main thread.
+    public static func ensureLocal(_ url: URL) {
+        guard let values = try? url.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]),
+              values.isUbiquitousItem == true, values.ubiquitousItemDownloadingStatus != .current else { return }
+        try? FileManager.default.startDownloadingUbiquitousItem(at: url)
+        var error: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &error) { _ in }
     }
     public func stop() {
         for url in started { url.stopAccessingSecurityScopedResource() }
