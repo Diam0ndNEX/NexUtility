@@ -9,7 +9,15 @@ public enum NexMediaModule: ToolModule {
 
     @MainActor public static var tools: [ToolDescriptor] {
         [
-            // Add tools here, e.g. ExampleTool.descriptor,
+            // Video and audio
+            VideoCompressTool.descriptor,
+            VideoConvertTool.descriptor,
+            VideoTrimTool.descriptor,
+            VideoMergeTool.descriptor,
+            VideoFramesTool.descriptor,
+            ExtractAudioTool.descriptor,
+            AudioConvertTool.descriptor,
+            AudioTagsTool.descriptor,
         ]
     }
 }
