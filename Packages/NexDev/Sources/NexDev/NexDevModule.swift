@@ -27,6 +27,7 @@ public enum NexDevModule: ToolModule {
             LinkCleanerTool.descriptor,
             NumberSequenceTool.descriptor,
             TranscribeTool.descriptor,
+            ColorTool.descriptor,
         ]
     }
 }

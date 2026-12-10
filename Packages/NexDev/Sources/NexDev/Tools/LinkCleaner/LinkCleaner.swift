@@ -62,7 +62,7 @@ public enum LinkCleaner {
             return Result(original: original, cleaned: current, removed: removed)
         }
         var extra = Set<String>()
-        for (suffix, params) in siteParams where host.hasSuffix(suffix) || host.contains(suffix.hasSuffix(".") ? suffix : "." + suffix) || host == suffix {
+        for (site, params) in siteParams where hostMatches(host, site) {
             extra.formUnion(params)
         }
         if let items = c.queryItems {
@@ -82,6 +82,12 @@ public enum LinkCleaner {
         if let f = c.fragment, f.hasPrefix("utm_") || f.hasPrefix(":~:text=") == false && f.contains("utm_") { c.fragment = nil; removed.append("#tracking") }
         let cleaned = c.string ?? current
         return Result(original: original, cleaned: cleaned, removed: removed)
+    }
+
+    /// "youtube.com" matches youtube.com and m.youtube.com; "amazon." matches amazon.de and www.amazon.co.uk.
+    static func hostMatches(_ host: String, _ site: String) -> Bool {
+        if site.hasSuffix(".") { return host.hasPrefix(site) || host.contains("." + site) }
+        return host == site || host.hasSuffix("." + site)
     }
 
     /// google.com/url?q=, l.facebook.com/l.php?u=, out.reddit.com, l.instagram.com, safelinks …
