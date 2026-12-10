@@ -238,18 +238,18 @@ enum SystemDNS {
                     guard let context else { return }
                     let box = Unmanaged<SystemDNS.Box>.fromOpaque(context).takeUnretainedValue()
                     let code = Int(err)
-                    if code == kDNSServiceErr_NoSuchRecord || code == kDNSServiceErr_NoSuchName {
+                    if code == Int(kDNSServiceErr_NoSuchRecord) || code == Int(kDNSServiceErr_NoSuchName) {
                         box.finish(.success(box.snapshot)); return
                     }
-                    guard code == kDNSServiceErr_NoError else { box.finish(.failure(NetError("System resolver error \(code)."))); return }
+                    guard code == Int(kDNSServiceErr_NoError) else { box.finish(.failure(NetError("System resolver error \(code)."))); return }
                     let bytes = rdata.map { Array(UnsafeRawBufferPointer(start: $0, count: Int(rdlen))) } ?? []
                     let n = fullname.map { String(cString: $0) } ?? box.name
                     let value = (try? DNSWire.rdataText(type: rrtype, message: bytes, start: 0, length: bytes.count)) ?? DNSWire.hex(bytes)
-                    if Int(flags) & kDNSServiceFlagsAdd != 0 {
+                    if UInt32(flags) & UInt32(kDNSServiceFlagsAdd) != 0 {
                         box.add(DNSRecord(name: n.hasSuffix(".") ? n : n + ".", typeCode: rrtype, ttl: ttl, value: value, rdata: bytes))
                     }
                     // Done when the asked-for type arrived and nothing more is queued (CNAMEs come first).
-                    if Int(flags) & kDNSServiceFlagsMoreComing == 0 && rrtype == box.type {
+                    if UInt32(flags) & UInt32(kDNSServiceFlagsMoreComing) == 0 && rrtype == box.type {
                         box.finish(.success(box.snapshot))
                     }
                 }, ctx)

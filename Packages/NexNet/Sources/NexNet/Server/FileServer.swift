@@ -164,7 +164,7 @@ public final class FileServer: @unchecked Sendable {
                 let (body, rest) = try dec.feed(pending)
                 if !body.isEmpty { try sink(body); total += Int64(body.count) }
                 if dec.isDone { buf.data = rest; return total }
-                guard let (d, _) = try await c.receiveData(), let d, !d.isEmpty else { throw NetError("Upload cut short") }
+                guard let d = try await c.receiveData().0, !d.isEmpty else { throw NetError("Upload cut short") }
                 pending = d
                 touch()
             }
@@ -176,7 +176,7 @@ public final class FileServer: @unchecked Sendable {
             buf.data = Data(buf.data.dropFirst(take))
         }
         while remaining > 0 {
-            guard let (d, _) = try await c.receiveData(max: Int(min(remaining, 1 << 20))), let d, !d.isEmpty else { throw NetError("Upload cut short") }
+            guard let d = try await c.receiveData(max: Int(min(remaining, 1 << 20))).0, !d.isEmpty else { throw NetError("Upload cut short") }
             let take = Int(min(Int64(d.count), remaining))
             try sink(d.prefix(take))
             total += Int64(take); remaining -= Int64(take)
