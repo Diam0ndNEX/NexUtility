@@ -10,7 +10,7 @@ public enum NexDeviceModule: ToolModule {
     @MainActor public static var tools: [ToolDescriptor] {
         // The battery log records level changes whenever the app runs (see Battery Monitor).
         BatteryLogger.shared.install()
-        return [
+        var list: [ToolDescriptor] = [
             MonitorTool.descriptor,
             SystemInfoTool.descriptor,
             DisplayTestTool.descriptor,
@@ -27,7 +27,6 @@ public enum NexDeviceModule: ToolModule {
             AudioRouteTool.descriptor,
             HeadTrackingTool.descriptor,
             BluetoothScannerTool.descriptor,
-            NFCReaderTool.descriptor,
             ControllerTestTool.descriptor,
             SoundMeterTool.descriptor,
             StorageSpeedTool.descriptor,
@@ -41,5 +40,10 @@ public enum NexDeviceModule: ToolModule {
             CheckupTool.descriptor,
             FloatingMonitorTool.descriptor,
         ]
+        // NFC Reader only appears on devices that have a reader (not on iPad).
+        if HardwareTests.nfcSupported {
+            list.insert(NFCReaderTool.descriptor, at: list.firstIndex { $0.id == "device.controllers" } ?? list.endIndex)
+        }
+        return list
     }
 }

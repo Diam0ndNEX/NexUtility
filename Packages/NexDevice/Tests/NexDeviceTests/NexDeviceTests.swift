@@ -23,7 +23,11 @@ import NexUI
         for t in HardwareTests.all { #expect(ids.contains(t.id), "\(t.id) missing") }
         #expect(!HardwareTests.tests(for: .quick, custom: []).isEmpty)
         #expect(HardwareTests.tests(for: .full, custom: []).count == HardwareTests.all.count)
-        #expect(HardwareTests.tests(for: .custom, custom: ["device.nfc"]).map(\.id) == ["device.nfc"])
+        #expect(HardwareTests.tests(for: .custom, custom: ["device.gps"]).map(\.id) == ["device.gps"])
+        #expect(HardwareTests.catalog.contains { $0.id == "device.nfc" })
+        // The Simulator has no NFC reader, so the test and the tool are hidden there.
+        #expect(HardwareTests.all.contains { $0.id == "device.nfc" } == HardwareTests.nfcSupported)
+        #expect(ids.contains("device.nfc") == HardwareTests.nfcSupported)
     }
 }
 

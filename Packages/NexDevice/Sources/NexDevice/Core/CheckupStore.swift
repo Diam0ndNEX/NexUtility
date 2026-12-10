@@ -1,3 +1,4 @@
+import CoreNFC
 import Foundation
 import Observation
 import NexCore
@@ -52,7 +53,16 @@ public enum CheckupMode: String, Codable, Sendable, CaseIterable, Identifiable {
 
 /// Every test the guided checkup can run, in the order it runs them.
 public enum HardwareTests {
-    public static let all: [HardwareTestInfo] = [
+    /// Tests this device can run. NFC is left out where the hardware has no reader (every iPad, the Simulator).
+    public static var all: [HardwareTestInfo] {
+        catalog.filter { $0.id != "device.nfc" || nfcSupported }
+    }
+
+    /// True when the device has an NFC reader.
+    public static var nfcSupported: Bool { NFCNDEFReaderSession.readingAvailable }
+
+    /// Every test the checkup knows, before filtering by hardware.
+    public static let catalog: [HardwareTestInfo] = [
         .init("device.display", "Display", "rectangle.inset.filled", quick: true),
         .init("device.touch", "Touch and Pencil", "hand.tap", quick: true),
         .init("device.speakers", "Speakers and Microphones", "speaker.wave.2", quick: true),
