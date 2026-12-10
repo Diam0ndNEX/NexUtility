@@ -35,7 +35,6 @@ struct BatchRenameView: View {
     @State private var options = BatchRenameOperation.Options()
     @State private var sort: FileSortOrder = .name
     @State private var filter = ""
-    @State private var pickingFolder = false
     @State private var lastRecord: BatchRenameOperation.Record?
     @State private var status: String?
     @State private var error: String?
@@ -57,11 +56,8 @@ struct BatchRenameView: View {
         let clashes = BatchRename.conflicts(list, newNames: names, existing: existing)
         let changes = zip(list, names).filter { $0.0.url.lastPathComponent != $0.1 }.count
         ToolScreen(runTitle: changes == 0 ? "Rename" : "Rename \(changes.counted("File"))", canRun: changes > 0, run: { await rename(list) }) {
-            Button { pickingFolder = true } label: {
+            Button { FolderPicker.present { load($0) } } label: {
                 Label(folder?.lastPathComponent ?? "Choose Folder", systemImage: "folder")
-            }
-            .fileImporter(isPresented: $pickingFolder, allowedContentTypes: [.folder]) { r in
-                if case .success(let url) = r { load(url) }
             }
             if folder != nil {
                 TextField("Only files containing… or an extension (jpg)", text: $filter)

@@ -21,7 +21,6 @@ struct DocsFileList: View {
     @State private var passwordWrong = false
     @State private var showingPassword = false
     @State private var showingImporter = false
-    @State private var pickingFolder = false
 
     private var types: [UTType] {
         var t: [UTType] = []
@@ -40,14 +39,15 @@ struct DocsFileList: View {
         .onDelete { sources.remove(atOffsets: $0) }
 
         HStack(spacing: 16) {
-            // One importer for both buttons: two .fileImporter modifiers side by side can leave
-            // the picker's Open button doing nothing.
-            Button { pickingFolder = false; showingImporter = true } label: {
+            Button { showingImporter = true } label: {
                 Label(sources.isEmpty || single ? addTitle : "Add More", systemImage: "folder")
             }
             .keyboardShortcut("o", modifiers: .command)
             if !single {
-                Button { pickingFolder = true; showingImporter = true } label: { Label("Add Folder", systemImage: "folder.badge.plus") }
+                // Folders go through UIKit's picker: SwiftUI's folder importer can leave Open doing nothing.
+                FolderPickerButton("Add Folder") { folder in
+                    add(DocsFolder.files(in: folder, pdfs: allowPDFs, images: allowImages))
+                }
             }
             Spacer()
             if sources.count > 1 {
@@ -55,14 +55,8 @@ struct DocsFileList: View {
             }
         }
         .buttonStyle(.borderless)
-        .fileImporter(isPresented: $showingImporter, allowedContentTypes: pickingFolder ? [.folder] : types,
-                      allowsMultipleSelection: !pickingFolder && !single) { result in
-            guard case .success(let urls) = result else { return }
-            if pickingFolder, let folder = urls.first {
-                add(DocsFolder.files(in: folder, pdfs: allowPDFs, images: allowImages))
-            } else {
-                add(urls)
-            }
+        .fileImporter(isPresented: $showingImporter, allowedContentTypes: types, allowsMultipleSelection: !single) { result in
+            if case .success(let urls) = result { add(urls) }
         }
         .alert("Password Needed", isPresented: $showingPassword) {
             SecureField("Password", text: $passwordText)

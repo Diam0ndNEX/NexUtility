@@ -1,0 +1,4 @@
+module CPLzma {
+    header "libplzma.h"
+    export *
+}

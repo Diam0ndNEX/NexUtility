@@ -80,11 +80,17 @@ if [ "$QUICK" != "1" ]; then
     [ -n "$only" ] && args+=(-NexTourOnly "$only")
     xcrun simctl terminate "$id" "$BID" >/dev/null 2>&1 || true
     xcrun simctl launch "$id" "$BID" "${args[@]}" >/dev/null || { echo "launch failed on $dev"; return 1; }
-    for _ in $(seq 1 300); do [ -f "$SHOTS/$dev-${prefix}done" ] && return 0; sleep 2; done
+    local t=$(date +%s)
+    for _ in $(seq 1 300); do
+      [ -f "$SHOTS/$dev-${prefix}done" ] && { echo "$dev ${prefix:-dark-}tour: $(( $(date +%s) - t )) s, $(cat "$SHOTS/$dev-${prefix}done" | tr -d '\n') shots"; return 0; }
+      sleep 2
+    done
     echo "::warning::$dev ${prefix}tour did not finish in 10 min"; return 1
   }
   run_device() { # <udid> <device word>
+    local t=$(date +%s)
     xcrun simctl install "$1" "$APP" || return 1
+    echo "$2 install: $(( $(date +%s) - t )) s"
     tour "$1" "$2" "" dark && tour "$1" "$2" "light-" light "tab-home,tool-documents.hash"
   }
   run_device "$IPHONE" iphone & P1=$!

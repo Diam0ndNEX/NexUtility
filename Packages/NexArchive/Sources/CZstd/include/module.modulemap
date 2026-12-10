@@ -1,0 +1,6 @@
+module CZstd {
+    header "zstd.h"
+    header "zstd_errors.h"
+    header "zdict.h"
+    export *
+}

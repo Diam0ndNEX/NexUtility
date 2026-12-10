@@ -156,3 +156,61 @@ public struct ResultFilesView: View {
         }
     }
 }
+
+#if canImport(UIKit)
+/// Picks a folder (iCloud Drive, On My iPhone, USB drives) with UIKit's document picker presented from the
+/// top view controller. SwiftUI's `.fileImporter(allowedContentTypes: [.folder])` can leave the picker's
+/// Open button doing nothing on iOS 27 (seen in Capability Check), so every folder pick goes through here.
+/// The URL is security scoped: use `SecurityScoped.access` and keep a bookmark to reopen it later.
+@MainActor
+public enum FolderPicker {
+    private static var active: Coordinator?
+
+    public static func present(onPick: @escaping (URL) -> Void) {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.folder], asCopy: false)
+        picker.allowsMultipleSelection = false
+        picker.shouldShowFileExtensions = true
+        let coordinator = Coordinator(onPick: onPick)
+        active = coordinator
+        picker.delegate = coordinator
+        guard let top = topViewController() else { active = nil; return }
+        top.present(picker, animated: true)
+    }
+
+    static func topViewController() -> UIViewController? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let scene = scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
+        var top = scene?.keyWindow?.rootViewController ?? scene?.windows.first?.rootViewController
+        while let presented = top?.presentedViewController, !presented.isBeingDismissed { top = presented }
+        return top
+    }
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onPick: (URL) -> Void
+        init(onPick: @escaping (URL) -> Void) { self.onPick = onPick }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            if let url = urls.first { onPick(url) }
+            FolderPicker.active = nil
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            FolderPicker.active = nil
+        }
+    }
+}
+
+/// A button that opens `FolderPicker`.
+public struct FolderPickerButton: View {
+    let title: String
+    let onPick: (URL) -> Void
+
+    public init(_ title: String = "Choose Folder…", onPick: @escaping (URL) -> Void) {
+        self.title = title; self.onPick = onPick
+    }
+
+    public var body: some View {
+        Button { FolderPicker.present(onPick: onPick) } label: { Label(title, systemImage: "folder.badge.plus") }
+    }
+}
+#endif
