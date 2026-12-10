@@ -22,3 +22,12 @@
   iso with presets; Archive Viewer, Test, Convert, Split and Join, Repair Zip, Batch Rename, Duplicate and
   Large File Finders, Storage Stats. Files tab: iCloud Drive/Files places, archives open as folders,
   compress/extract from the menu, multi-select, Recents, saved sort, Inbox auto-extract. Shortcuts actions.
+- Developer and Text: Text Toolkit (stacked steps), Text Statistics, Encode and Decode (14 codecs, files), JSON
+  (format, tree, table, query, YAML/XML/CSV/plist, Swift Codable, compare), Regex Tester, Text Diff, Timestamp,
+  UUID/ULID/NanoID, JWT (decode and verify), Base Converter, Unicode Inspector, URL Parser, Cron, chmod, Redact Text,
+  Link Cleaner, Number Sequences, Transcribe Audio, Color Converter and Palette, QR and Barcode Studio (styled QR,
+  Aztec, PDF417, Code 128, EAN-13, templates, scan check, library, batch, PNG/SVG/PDF), Encrypt Text and Files
+  (AES-256-GCM), Password Strength and Generator.
+- Everyday: Loan and Mortgage, Date Calculator (Austrian holidays), Screen Ruler and Protractor, and calculator groups
+  for health, percent, shopping, money, electronics, home and renovation, work, travel and shipping.
+- Shortcuts actions for encoding, JSON, links, text case, passwords, QR codes, encryption, dates and loans.
