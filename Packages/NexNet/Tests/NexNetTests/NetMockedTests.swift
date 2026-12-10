@@ -1,6 +1,5 @@
 import Testing
 import Foundation
-import Network
 @testable import NexNet
 
 // Engines driven by mocks: no real network traffic, deterministic in CI.
