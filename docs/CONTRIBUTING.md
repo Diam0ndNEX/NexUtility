@@ -22,6 +22,20 @@ groups never touches the same files.
 
 Reference implementation: `Packages/NexDocs/Sources/NexDocs/Tools/Hash/` (operation + view + tests).
 
+## Shared hooks (already wired, use them instead of editing App/)
+
+- **Shortcuts:** put App Intents in your package (own files). `<Package>IntentsPackage` already exists in each
+  package and is listed in `App/Sources/AppIntentsPackages.swift`. Only one `AppShortcutsProvider` may exist in
+  the app: ask the foundation thread to add phrases.
+- **Background jobs:** `JobRunner.shared.run(op, options:, title:, background: true) { ... }` keeps a long job
+  running off-screen with a system Live Activity (BGContinuedProcessingTask), falling back to a short grace
+  period. Report progress often: iOS stops tasks that show no progress.
+- **Screenshots:** the UI tour visits every registered tool automatically (screenshot `tool-<id>`). Read
+  `DemoMode.isActive` (launch argument `-NexDemoData YES`) to preload sample input so the screenshot shows
+  real content. Write demo files only inside the app's own folders.
+- **Info.plist:** permission texts, `UIBackgroundModes` (audio, processing), 120 Hz
+  (`CADisableMinimumFrameDurationOnPhone`) and the background-task identifiers are in `project.yml`.
+
 ## Rules
 
 - Tool id: `"<category>.<lowercase-name-with-dashes>"`, unique, never renamed.

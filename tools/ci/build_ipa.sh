@@ -46,6 +46,7 @@ pb "Set :CFBundleIdentifier com.nexutility.check" "$CHECK/Info.plist"
 pb "Set :CFBundleDisplayName NexUtility Check" "$CHECK/Info.plist"
 pb "Set :NexAppGroup group.com.nexutility.check" "$CHECK/Info.plist"
 pb "Set :CFBundleURLTypes:0:CFBundleURLSchemes:0 nexutilitycheck" "$CHECK/Info.plist"
+pb "Set :BGTaskSchedulerPermittedIdentifiers:0 com.nexutility.check.job.*" "$CHECK/Info.plist"
 for ext in "$CHECK"/PlugIns/*.appex; do
   old=$(pb "Print :CFBundleIdentifier" "$ext/Info.plist")
   pb "Set :CFBundleIdentifier ${old/com.nexutility.app/com.nexutility.check}" "$ext/Info.plist"

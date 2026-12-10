@@ -83,6 +83,11 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         UIFileSharingEnabled: true
+        # 120 Hz on iPhone ProMotion (otherwise capped at 60).
+        CADisableMinimumFrameDurationOnPhone: true
+        # audio: floating Picture-in-Picture monitors keep updating; processing: long jobs (JobRunner background:).
+        UIBackgroundModes: [audio, processing]
+        BGTaskSchedulerPermittedIdentifiers: ["$(PRODUCT_BUNDLE_IDENTIFIER).job.*"]
         LSSupportsOpeningDocumentsInPlace: true
         UISupportsDocumentBrowser: false
         CFBundleURLTypes:

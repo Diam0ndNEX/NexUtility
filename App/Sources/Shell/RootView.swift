@@ -28,13 +28,22 @@ struct RootView: View {
         .tabViewStyle(.sidebarAdaptable)
         .tabViewCustomization($customization)
         .sheet(isPresented: $router.showingInbox) { InboxView() }
+        .onReceive(NotificationCenter.default.publisher(for: .nexOpenTool)) { note in
+            if let id = note.object as? String { router.open(toolID: id) }
+        }
         .overlay(alignment: .bottom) { JobBanner() }
         .overlay(alignment: .topLeading) {
             if UserDefaults.standard.bool(forKey: "NexTour") {
-                Button("Tour Next") { router.advanceTour() }
-                    .accessibilityIdentifier("nex-tour-next")
-                    .frame(width: 12, height: 12)
-                    .opacity(0.05)
+                VStack(spacing: 0) {
+                    Button("Tour Next") { router.advanceTour() }
+                        .accessibilityIdentifier("nex-tour-next")
+                        .frame(width: 12, height: 12)
+                    Text(router.tourStepName.isEmpty ? "start" : router.tourStepName)
+                        .font(.system(size: 2))
+                        .accessibilityIdentifier("nex-tour-step")
+                        .frame(width: 12, height: 4)
+                }
+                .opacity(0.05)
             }
         }
     }

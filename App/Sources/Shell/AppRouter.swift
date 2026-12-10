@@ -53,16 +53,24 @@ final class AppRouter {
         if let q = d.string(forKey: "NexSearchQuery") { searchQuery = q }
     }
 
-    static let tourSteps: [String] = [
-        "tab/home", "tab/tools", "tool/documents.hash", "category/network", "tab/files", "tab/history",
-        "search/sha", "tab/settings", "setting/appearance", "setting/capabilities", "setting/about", "inbox",
-    ]
+    /// The fixed screens, then every registered tool (screenshot named by tool id), so a new tool gets
+    /// a screenshot without anyone editing the tour.
+    static var tourSteps: [String] {
+        ["tab/home", "tab/tools", "tool/documents.hash", "category/network", "tab/files", "tab/history",
+         "search/sha", "tab/settings", "setting/appearance", "setting/capabilities", "setting/about", "inbox"]
+            + ToolRegistry.shared.all.map { "tool/\($0.id)" }
+    }
+
+    /// Name of the screen the tour shows now ("" before the first step, "end" after the last).
+    var tourStepName = ""
 
     /// Moves the UI tour to its next screen.
     func advanceTour() {
-        guard tourStep < Self.tourSteps.count else { return }
-        let step = Self.tourSteps[tourStep]
+        let steps = Self.tourSteps
+        guard tourStep < steps.count else { tourStepName = "end"; return }
+        let step = steps[tourStep]
         tourStep += 1
+        tourStepName = step.replacingOccurrences(of: "/", with: "-")
         showingInbox = false
         if step.hasPrefix("search/") {
             searchQuery = String(step.dropFirst(7))

@@ -1,5 +1,9 @@
 import Foundation
 import Observation
+#if os(iOS)
+import BackgroundTasks
+import UIKit
+#endif
 
 /// Progress a running job reports. `fraction` nil = indeterminate.
 public struct JobProgress: Sendable, Equatable {
@@ -105,10 +109,14 @@ public final class JobRunner {
     public init(history: LibraryStores? = nil) { self.history = history }
 
     /// Runs `operation` and records it in History. Throws the operation's error (CancellationError when cancelled).
+    /// - Parameter background: true for long jobs (video, big archives): the job keeps running when the app
+    ///   leaves the screen, shown by iOS as a Live Activity with progress (BGContinuedProcessingTask; falls back
+    ///   to a short background-task grace period when the system refuses).
     public func run<Op: ToolOperation>(
         _ operation: Op,
         options: Op.Options,
         title: String,
+        background: Bool = false,
         summary: @escaping @Sendable (Op.Output) -> JobSummary
     ) async throws -> Op.Output {
         let job = Job(toolID: operation.toolID, title: title)
@@ -116,8 +124,12 @@ public final class JobRunner {
         if jobs.count > 20 { jobs.removeLast(jobs.count - 20) }
         let workspace = NexPaths.jobsTemp.appendingPathComponent(job.id.uuidString, isDirectory: true)
         try? FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
+        let keeper = background ? BackgroundKeeper(job: job, title: title) : nil
         let context = JobContext(workspace: workspace) { [weak job] p in
-            Task { @MainActor in job?.progress = p }
+            Task { @MainActor in
+                job?.progress = p
+                keeper?.update(p)
+            }
         }
         let optionsJSON = (try? NexJSON.encoder.encode(options)).map { String(decoding: $0, as: UTF8.self) }
 
@@ -132,6 +144,7 @@ public final class JobRunner {
             task.cancel()
         }
         job.cancelHandler = nil
+        keeper?.finish(success: (try? result.get()) != nil)
         try? FileManager.default.removeItem(at: workspace)
         let duration = Date().timeIntervalSince(job.startedAt)
 
@@ -158,4 +171,73 @@ public final class JobRunner {
     }
 
     public func clearFinished() { jobs.removeAll { $0.state.isFinished } }
+}
+
+/// Keeps one job alive in the background (see `JobRunner.run(background:)`).
+@MainActor
+final class BackgroundKeeper {
+    private weak var job: Job?
+    #if os(iOS)
+    private var task: BGContinuedProcessingTask?
+    private var fallbackID: UIBackgroundTaskIdentifier = .invalid
+    private var finished = false
+    #endif
+
+    /// Identifier prefix; Info.plist BGTaskSchedulerPermittedIdentifiers holds "<bundle id>.job.*".
+    nonisolated static var prefix: String { (Bundle.main.bundleIdentifier ?? "com.nexutility.app") + ".job." }
+
+    init(job: Job, title: String) {
+        self.job = job
+        #if os(iOS)
+        let id = Self.prefix + job.id.uuidString
+        // Apple's supported pattern: register a handler for the exact identifier right before submitting.
+        let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: id, using: .main) { [weak self] bgTask in
+            MainActor.assumeIsolated {
+                guard let self, let t = bgTask as? BGContinuedProcessingTask else { bgTask.setTaskCompleted(success: false); return }
+                if self.finished { t.setTaskCompleted(success: true); return }
+                self.task = t
+                t.progress.totalUnitCount = 1000
+                t.expirationHandler = { [weak self] in Task { @MainActor in self?.job?.cancel() } }
+                if let p = self.job?.progress { self.update(p) }
+            }
+        }
+        let request = BGContinuedProcessingTaskRequest(identifier: id, title: title, subtitle: "Starting…")
+        request.strategy = .fail
+        do {
+            guard registered else { throw JobFailure("register failed") }
+            try BGTaskScheduler.shared.submit(request)
+        } catch {
+            NexLog.info("jobs", "continued processing unavailable (\(error.localizedDescription)); using a background grace period")
+            fallbackID = UIApplication.shared.beginBackgroundTask(withName: title) { [weak self] in
+                Task { @MainActor in self?.endFallback() }
+            }
+        }
+        #endif
+    }
+
+    func update(_ p: JobProgress) {
+        #if os(iOS)
+        guard let task else { return }
+        if let f = p.fraction { task.progress.completedUnitCount = Int64(f * 1000) }
+        if !p.message.isEmpty { task.updateTitle(task.title, subtitle: p.message) }
+        #endif
+    }
+
+    func finish(success: Bool) {
+        #if os(iOS)
+        finished = true
+        task?.setTaskCompleted(success: success)
+        task = nil
+        endFallback()
+        #endif
+    }
+
+    #if os(iOS)
+    private func endFallback() {
+        if fallbackID != .invalid {
+            UIApplication.shared.endBackgroundTask(fallbackID)
+            fallbackID = .invalid
+        }
+    }
+    #endif
 }

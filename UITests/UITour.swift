@@ -1,13 +1,16 @@
 import XCTest
 
 /// Walks every screen and saves a PNG per screen to $NEXUTILITY_SHOTS (CI passes TEST_RUNNER_NEXUTILITY_SHOTS;
-/// tools/ci/test.sh also prints them into the log). One launch per appearance: the app's tour mode
-/// (-NexTour YES, AppRouter.tourSteps) moves to the next screen each time the hidden "Tour Next" button is tapped.
+/// tools/ci/test.sh also prints them into the log). The app's tour mode (-NexTour YES, AppRouter.tourSteps)
+/// moves to the next screen each time the hidden "Tour Next" button is tapped and names the screen in the
+/// hidden "nex-tour-step" label. Every registered tool is visited automatically: nobody edits this file
+/// to get a screenshot of a new tool.
 final class UITour: XCTestCase {
     private var shotsDir: URL? {
         ProcessInfo.processInfo.environment["NEXUTILITY_SHOTS"].map { URL(fileURLWithPath: $0, isDirectory: true) }
     }
     private var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone" }
+    private var counter = 0
 
     override func setUp() { continueAfterFailure = true }
 
@@ -20,15 +23,19 @@ final class UITour: XCTestCase {
         return app
     }
 
-    private func next(_ app: XCUIApplication) {
+    /// Advances the tour; returns the new screen's name ("end" when done).
+    @discardableResult
+    private func next(_ app: XCUIApplication) -> String {
         let button = app.buttons["nex-tour-next"].firstMatch
-        if button.waitForExistence(timeout: 5) {
-            button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        }
+        guard button.waitForExistence(timeout: 5) else { return "end" }
+        button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         usleep(900_000)
+        let label = app.staticTexts["nex-tour-step"].firstMatch
+        return label.exists ? label.label : "unknown-\(counter)"
     }
 
     private func shot(_ name: String) {
+        counter += 1
         let png = XCUIScreen.main.screenshot().pngRepresentation
         let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
         attachment.name = name
@@ -36,39 +43,41 @@ final class UITour: XCTestCase {
         add(attachment)
         guard let dir = shotsDir else { return }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        try? png.write(to: dir.appendingPathComponent("\(device)-\(name).png"))
+        try? png.write(to: dir.appendingPathComponent(String(format: "%@-%03d-%@.png", device, counter, name)))
     }
 
     func testTour() throws {
         let app = launch(appearance: "dark")
-        next(app); shot("01-home")
-        app.swipeUp(); shot("02-home-scrolled")
-        next(app); shot("03-tools")
-        next(app); shot("04-hash-tool")
-        let textSegment = app.buttons["Text"].firstMatch
-        if textSegment.waitForExistence(timeout: 3) {
-            textSegment.tap()
-            let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
-            if field.waitForExistence(timeout: 3) {
-                field.tap()
-                field.typeText("abc")
-                app.navigationBars.firstMatch.tap() // dismiss the keyboard
-                usleep(600_000)
-                shot("05-hash-text-result")
+        var step = next(app)
+        var guardCount = 0
+        while step != "end" && guardCount < 400 {
+            guardCount += 1
+            shot(step)
+            if step == "tab-home" {
+                app.swipeUp()
+                shot("tab-home-scrolled")
+                app.swipeDown()
             }
+            if step == "tool-documents.hash" { typeHashText(app) }
+            step = next(app)
         }
-        next(app); shot("06-empty-category")
-        next(app); shot("07-files")
-        next(app); shot("08-history")
-        next(app); shot("09-search")
-        next(app); shot("10-settings")
-        next(app); shot("11-appearance")
-        next(app); shot("12-capabilities")
-        next(app); shot("13-about")
-        next(app); shot("14-inbox")
 
         let light = launch(appearance: "light")
-        next(light); shot("15-home-light")
-        next(light); next(light); shot("16-hash-light")
+        shot("light-" + next(light))   // home
+        next(light)                     // tools
+        shot("light-" + next(light))   // hash tool
+    }
+
+    private func typeHashText(_ app: XCUIApplication) {
+        let textSegment = app.buttons["Text"].firstMatch
+        guard textSegment.waitForExistence(timeout: 3) else { return }
+        textSegment.tap()
+        let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+        guard field.waitForExistence(timeout: 3) else { return }
+        field.tap()
+        field.typeText("abc")
+        app.navigationBars.firstMatch.tap()
+        usleep(600_000)
+        shot("tool-documents.hash-text-result")
     }
 }
