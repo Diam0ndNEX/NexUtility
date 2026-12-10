@@ -112,18 +112,16 @@ struct WiFiTransferView: View {
     @AppStorage("net.transfer.awake") private var keepAwake = true
     @State private var pin = String(format: "%04d", Int.random(in: 0...9999))
     @State private var folder: URL?
-    @State private var picking = false
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
         ToolScreen(runTitle: model.running ? "Running" : "Start Server", canRun: !model.running, run: { await start() }) {
             LabeledContent("Shared folder", value: folder?.lastPathComponent ?? "NexUtility (Files app)")
             HStack {
-                Button { picking = true } label: { Label("Choose Folder…", systemImage: "folder") }
+                FolderPickerButton("Choose Folder…") { folder = $0 }
                 if folder != nil { Button("Use App Folder") { folder = nil } }
             }
             .disabled(model.running)
-            .fileImporter(isPresented: $picking, allowedContentTypes: [.folder]) { r in if case .success(let u) = r { folder = u } }
         } options: {
             Toggle("Require PIN", isOn: $usePin)
             if usePin {

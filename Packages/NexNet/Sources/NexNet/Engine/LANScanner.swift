@@ -1,4 +1,5 @@
 import Foundation
+import NexCore
 import Network
 import Darwin
 
@@ -98,6 +99,9 @@ public enum LANScanner {
         case note(String)
     }
 
+    /// Bonjour and SSDP need com.apple.developer.networking.multicast in the signed app.
+    public static var multicastAllowed: Bool { Entitlements.bool("com.apple.developer.networking.multicast") }
+
     public static func localSubnet() -> (IPAddress, IPv4Subnet)? {
         guard let iface = Interfaces.wifiIPv4(), let mask = iface.netmask, let sub = IPv4Subnet(address: iface.address, netmask: mask) else { return nil }
         return (iface.address, sub)
@@ -119,6 +123,9 @@ public enum LANScanner {
         if subnet.hostCount > hosts.count {
             onEvent(.note("The network has \(subnet.hostCount) addresses; scanning the \(hosts.count) around this device."))
         }
+        if !multicastAllowed && (options.bonjour || options.ssdp) {
+            onEvent(.note("This install has no multicast permission, so names from Bonjour and UPnP are skipped. Devices are found by probing each address."))
+        }
         let gateway = Interfaces.defaultGatewayV4()
         let store = DeviceStore()
         if let me { await store.update(me.description) { $0.isThisDevice = true; $0.hostname = ProcessInfo.processInfo.hostName } }
@@ -127,7 +134,8 @@ public enum LANScanner {
         // Passive discovery runs alongside the sweep.
         let passive = Task {
             await withTaskGroup(of: Void.self) { g in
-                if options.bonjour {
+                // Without the multicast entitlement iOS blocks mDNS and SSDP (and browsing can hang): unicast only.
+                if options.bonjour && LANScanner.multicastAllowed {
                     g.addTask {
                         let found = await BonjourBrowser.browse(seconds: 6)
                         for f in found {
@@ -141,7 +149,7 @@ public enum LANScanner {
                         }
                     }
                 }
-                if options.ssdp {
+                if options.ssdp && LANScanner.multicastAllowed {
                     g.addTask {
                         let found = await SSDP.discover(seconds: 4)
                         if found.isEmpty { return }
