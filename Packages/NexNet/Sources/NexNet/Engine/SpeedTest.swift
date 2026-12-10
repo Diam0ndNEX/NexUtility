@@ -20,6 +20,8 @@ public struct SpeedTestOptions: Codable, Sendable, Equatable {
     public var streams = 6
     public var download = true
     public var upload = true
+    /// Tests shorten the transfer phases with this.
+    public var transferSecondsOverride: Double?
     public init() {}
 }
 
@@ -158,12 +160,15 @@ public enum SpeedTestEngine {
         return LatencyStats(samples: replies.map(\.ms)).loss
     }
 
+    /// Network path (tests replace it).
+    nonisolated(unsafe) public static var pathProvider: @Sendable () async -> PathSnapshot = { await PathSnapshot.current() }
+
     public static func run(options: SpeedTestOptions, onEvent: @escaping @Sendable (SpeedEvent) -> Void) async throws -> SpeedTestResult {
         let backend = backendFactory(options.provider)
         defer { backend.close() }
         var result = SpeedTestResult()
         result.provider = options.provider
-        let path = await PathSnapshot.current()
+        let path = await pathProvider()
         guard path.satisfied else { throw NetError("You're offline.") }
         result.networkType = path.summary
 
@@ -175,7 +180,7 @@ public enum SpeedTestEngine {
         onEvent(.phase(.latency))
         let lossTask = Task { await lossProbe() }
         var samples: [Double?] = []
-        for _ in 0..<options.length.latencySamples {
+        for _ in 0..<(options.transferSecondsOverride == nil ? options.length.latencySamples : 3) {
             try Task.checkCancellation()
             let s = await backend.latencySample()
             samples.append(s)
@@ -184,7 +189,7 @@ public enum SpeedTestEngine {
         result.latency = LatencyStats(samples: samples)
         result.packetLoss = await lossTask.value
 
-        let seconds = options.length.transferSeconds
+        let seconds = options.transferSecondsOverride ?? options.length.transferSeconds
         if options.download {
             try Task.checkCancellation()
             onEvent(.phase(.download))

@@ -15,7 +15,7 @@ public enum PortCheckTool {
 /// Parses "host:port" lines, "host port", "[v6]:port" and bare hosts (port 443).
 enum PortCheckTargets {
     static func parse(_ text: String) -> [(host: String, port: UInt16)] {
-        var out: [(String, UInt16)] = []
+        var out: [(host: String, port: UInt16)] = []
         for raw in text.split(whereSeparator: { $0.isNewline || $0 == "," }) {
             let line = raw.trimmingCharacters(in: .whitespaces)
             guard !line.isEmpty else { continue }

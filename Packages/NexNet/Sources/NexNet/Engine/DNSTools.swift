@@ -88,7 +88,12 @@ public enum EmailDNS {
         let r = spf[0]
         let terms = r.split(separator: " ").map { $0.lowercased() }
         var out: [EmailDNSReport.Finding] = []
-        let lookups = terms.filter { t in ["include:", "a", "a:", "mx", "mx:", "ptr", "exists:", "redirect="].contains { t == $0 || t.hasPrefix($0) || t.dropFirst().hasPrefix($0) } }.count
+        let lookups = terms.filter { t in
+            var m = Substring(t)
+            if let f = m.first, "+-~?".contains(f) { m = m.dropFirst() }
+            let name = m.split(whereSeparator: { ":/=".contains($0) }).first.map(String.init) ?? ""
+            return ["include", "a", "mx", "ptr", "exists", "redirect"].contains(name)
+        }.count
         if terms.contains("+all") || terms.contains("all") {
             out.append(.init(level: .bad, title: "SPF allows everyone (+all)", detail: "Any server may send as this domain. Use -all or ~all."))
         } else if terms.contains("-all") {

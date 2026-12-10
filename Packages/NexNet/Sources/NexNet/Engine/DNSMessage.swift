@@ -97,7 +97,7 @@ public enum DNSWire {
         guard data.count >= 12 else { throw DNSParseError(reason: "Reply too short") }
         var r = Reader(data: data, offset: 12)
         let qd = Int(u16(data, 4)), an = Int(u16(data, 6)), ns = Int(u16(data, 8)), ar = Int(u16(data, 10))
-        var questions: [(String, UInt16)] = []
+        var questions: [(name: String, type: UInt16)] = []
         for _ in 0..<qd {
             let n = try r.name()
             let t = try r.u16()
