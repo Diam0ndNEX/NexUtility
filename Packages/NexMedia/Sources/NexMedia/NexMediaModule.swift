@@ -21,6 +21,7 @@ public enum NexMediaModule: ToolModule {
             GIFMakerTool.descriptor,
             HDRConvertTool.descriptor,
             EnhanceTool.descriptor,
+            PhotoCleanerTool.descriptor,
         ]
     }
 }

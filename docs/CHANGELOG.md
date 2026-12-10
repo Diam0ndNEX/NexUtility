@@ -37,4 +37,4 @@
   history, fonts, locale, battery log, battery health and crash log reader, web fingerprint, floating PiP monitors.
 - Media, image lab and privacy: image converter (HEIC/WebP/PNG/JPG/AVIF…, fit to file size), exact resize, stitch
   (scrolling screenshots), watermark, colour extractor, metadata viewer/cleaner, privacy redactor, ID photo maker,
-  GIF/animation maker, HDR converter and Photo Enhance (restore, denoise, sharpen, colorize, upscale to 8K).
+  GIF/animation maker, HDR converter, Photo Enhance (restore, denoise, sharpen, colorize, upscale to 8K) and Photo Cleaner.

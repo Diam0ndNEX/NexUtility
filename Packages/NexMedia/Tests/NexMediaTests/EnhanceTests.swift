@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import CoreGraphics
 import Compression
+import CoreImage
 import NexCore
 @testable import NexMedia
 
@@ -168,5 +169,21 @@ import NexCore
         let zip = try Self.makeZip([("../evil.txt", Data("x".utf8), false)])
         let dest = FileManager.default.temporaryDirectory.appendingPathComponent("unzip-\(UUID().uuidString)")
         #expect(throws: JobFailure.self) { try ZipExtract.extract(zip, to: dest) }
+    }
+}
+
+@Suite struct PhotoCleanerTests {
+    @Test func groupsChainsOfNeighbours() {
+        // Values close to each other (within 1) form groups; 10 and 20 stand alone.
+        let values = [1.0, 1.5, 2.2, 10, 20, 20.5]
+        let groups = SimilarGrouper.group(count: values.count, window: 3) { abs(values[$0] - values[$1]) <= 1 }
+        #expect(groups == [[0, 1, 2], [4, 5]])
+    }
+
+    @Test func blurMeterRanksSharpAboveBlurred() throws {
+        let sharp = Fixture.image(width: 400, height: 300)
+        let blurred = try CIKit.render(CIKit.blurred(CIImage(cgImage: sharp), radius: 6).cropped(to: CGRect(x: 0, y: 0, width: 400, height: 300)))
+        let a = BlurMeter.score(sharp), b = BlurMeter.score(blurred)
+        #expect(a > b * 3, "sharp \(a) vs blurred \(b)")
     }
 }
