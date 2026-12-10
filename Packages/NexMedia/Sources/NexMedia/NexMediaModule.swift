@@ -12,6 +12,9 @@ public enum NexMediaModule: ToolModule {
             // Image lab and privacy
             ImageConvertTool.descriptor,
             ImageResizeTool.descriptor,
+            ImageStitchTool.descriptor,
+            WatermarkTool.descriptor,
+            ColorExtractTool.descriptor,
         ]
     }
 }

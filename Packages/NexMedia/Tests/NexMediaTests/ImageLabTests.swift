@@ -246,3 +246,88 @@ struct SeededRandom {
         #expect(abs(c.latitude + 33.8568) < 0.0001 && abs(c.longitude - 151.2153) < 0.0001)
     }
 }
+
+@Suite struct StitchTests {
+    /// A tall "page" cut into two overlapping screenshots with identical status and tab bars.
+    private func screenshots() -> (CGImage, CGImage, page: CGImage) {
+        let page = Fixture.image(width: 300, height: 1400, seed: 11)
+        func shot(_ offset: Int) -> CGImage {
+            try! ImageOps.draw(width: 300, height: 600) { ctx in
+                // Page content (top-left origin → CG origin flip).
+                ctx.draw(page, in: CGRect(x: 0, y: Double(600 - 1400 + offset), width: 300, height: 1400))
+                ctx.setFillColor(CGColor(gray: 0.1, alpha: 1))
+                ctx.fill(CGRect(x: 0, y: 600 - 50, width: 300, height: 50)) // status bar
+                ctx.fill(CGRect(x: 0, y: 0, width: 300, height: 60))        // tab bar
+            }
+        }
+        return (shot(0), shot(300), page)
+    }
+
+    @Test func findsScrollOverlap() throws {
+        let (a, b, _) = screenshots()
+        let seam = try #require(OverlapFinder.find(top: OverlapFinder.signatures(a), bottom: OverlapFinder.signatures(b)))
+        // b row r shows page row r + 300; a row r shows page row r. So a0 = b0 + 300.
+        #expect(seam.cutTop - seam.startBottom == 300)
+        var o = ImageStitchOperation.Options()
+        o.layout = .vertical
+        let (merged, overlaps) = try ImageStitchOperation.stitch([a, b], options: o)
+        #expect(overlaps.count == 1 && overlaps[0] > 0)
+        #expect(merged.height == 900) // 300 px of new content below the first screenshot
+    }
+
+    @Test func noOverlapStacks() throws {
+        let a = Fixture.image(width: 200, height: 300, seed: 1), b = Fixture.image(width: 200, height: 300, seed: 2)
+        var o = ImageStitchOperation.Options()
+        o.spacing = 10
+        let (img, overlaps) = try ImageStitchOperation.stitch([a, b], options: o)
+        #expect(overlaps == [0] && img.height == 610 && img.width == 200)
+    }
+
+    @Test func gridAndHorizontal() throws {
+        let imgs = (0..<5).map { Fixture.image(width: 200, height: 100, seed: $0) }
+        var o = ImageStitchOperation.Options()
+        o.layout = .grid; o.columns = 2; o.spacing = 4; o.padding = 8
+        let (grid, _) = try ImageStitchOperation.stitch(imgs, options: o)
+        #expect(grid.width == 8 * 2 + 200 * 2 + 4 && grid.height == 8 * 2 + 100 * 3 + 4 * 2)
+        o.layout = .horizontal; o.spacing = 0; o.padding = 0
+        let (row, _) = try ImageStitchOperation.stitch(imgs, options: o)
+        #expect(row.width == 1000 && row.height == 100)
+    }
+}
+
+@Suite struct WatermarkAndColorTests {
+    @Test func watermarkChangesOnlyTheCorner() throws {
+        let base = try ImageOps.draw(width: 400, height: 300, background: CGColor(srgbRed: 0, green: 0, blue: 0, alpha: 1)) { _ in }
+        var o = WatermarkOperation.Options()
+        o.text = "TEST"; o.opacity = 1; o.shadow = false; o.position = .bottomRight; o.color = "#FFFFFF"
+        let marked = try WatermarkOperation.apply(to: base, options: o, logo: nil)
+        let px = Fixture.pixels(marked)
+        func lum(_ x: Int, _ y: Int) -> Int { Int(px[(y * 400 + x) * 4]) }
+        var bottomRight = 0, topLeft = 0
+        for y in 200..<300 { for x in 250..<400 where lum(x, y) > 128 { bottomRight += 1 } }
+        for y in 0..<100 { for x in 0..<150 where lum(x, y) > 128 { topLeft += 1 } }
+        #expect(bottomRight > 20 && topLeft == 0)
+    }
+
+    @Test func paletteFindsTheMainColours() throws {
+        let img = try ImageOps.draw(width: 200, height: 100) { ctx in
+            ctx.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1)); ctx.fill(CGRect(x: 0, y: 0, width: 140, height: 100))
+            ctx.setFillColor(CGColor(srgbRed: 0, green: 0, blue: 1, alpha: 1)); ctx.fill(CGRect(x: 140, y: 0, width: 60, height: 100))
+        }
+        let pal = ColorExtractor.palette(from: img, count: 4)
+        #expect(pal.first?.rgb.hex == "#FF0000")
+        #expect(pal.contains { $0.rgb.hex == "#0000FF" })
+        #expect(abs((pal.first?.share ?? 0) - 0.7) < 0.05)
+        #expect(ColorExtractor.palette(from: img, count: 4) == pal, "deterministic")
+    }
+
+    @Test func colourMath() {
+        let c = RGB(hex: "#3366CC")!
+        #expect(c.hex == "#3366CC")
+        let hsl = c.hsl
+        #expect(Int(hsl.h.rounded()) == 220 && Int(hsl.s.rounded()) == 60 && Int(hsl.l.rounded()) == 50)
+        #expect(abs(RGB(hex: "#FFFFFF")!.luminance - 1) < 0.0001)
+        let back = OKLab.toRGB(OKLab.from(c))
+        #expect(back.hex == c.hex)
+    }
+}

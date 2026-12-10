@@ -105,7 +105,7 @@ public enum ImageOps {
     /// Draws onto a new canvas.
     public static func draw(width: Int, height: Int, space: CGColorSpace = ImageIOKit.sRGB, background: CGColor? = nil,
                             _ body: (CGContext) throws -> Void) throws -> CGImage {
-        guard width > 0, height > 0, width <= 30_000, height <= 30_000 else {
+        guard width > 0, height > 0, width <= 65_000, height <= 65_000, width * height <= 400_000_000 else {
             throw JobFailure("The result would be \(width) × \(height) pixels, which is too large.")
         }
         guard let ctx = context(width: width, height: height, space: space) else {

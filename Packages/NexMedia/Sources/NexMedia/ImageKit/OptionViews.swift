@@ -152,3 +152,19 @@ public struct PixelField: View {
         }
     }
 }
+
+/// A titled group of options. ToolScreen already wraps options in a Section, so groups use a header row
+/// instead of nested Sections.
+public struct OptionGroup<Content: View>: View {
+    let title: String
+    let content: Content
+    public init(_ title: String, @ViewBuilder content: () -> Content) { self.title = title; self.content = content() }
+    public var body: some View {
+        Text(title.uppercased())
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.top, 6)
+            .accessibilityAddTraits(.isHeader)
+        content
+    }
+}
