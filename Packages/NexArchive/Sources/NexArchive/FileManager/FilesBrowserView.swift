@@ -14,7 +14,6 @@ public struct FilesBrowserView: View {
     @AppStorage(InboxAutoExtract.key) private var autoExtract = false
     @State private var preview: URL?
     @State private var importing = false
-    @State private var addingLocation = false
     @State private var locations: [FolderLocation] = []
     @State private var newFolderName = ""
     @State private var askingNewFolder = false
@@ -82,15 +81,6 @@ public struct FilesBrowserView: View {
         .fileImporter(isPresented: $importing, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
             copyIn(urls)
-        }
-        .background {
-            // A second importer needs its own view (one fileImporter per view).
-            Color.clear.fileImporter(isPresented: $addingLocation, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
-                if case .success(let urls) = result, let u = urls.first {
-                    if !Locations.add(u) { banner = "That folder can't be added." }
-                    locations = Locations.all()
-                }
-            }
         }
         .acceptsFileDrops { copyIn($0) }
         .alert("New Folder", isPresented: $askingNewFolder) {
@@ -174,7 +164,12 @@ public struct FilesBrowserView: View {
                         .swipeActions { Button("Remove", role: .destructive) { Locations.remove(loc.id); locations = Locations.all() } }
                 }
             }
-            Button { addingLocation = true } label: { Label("Add iCloud Drive or Files Folder", systemImage: "plus.circle") }
+            Button {
+                FolderPicker.present { u in
+                    if !Locations.add(u) { banner = "That folder can't be added." }
+                    locations = Locations.all()
+                }
+            } label: { Label("Add iCloud Drive or Files Folder", systemImage: "plus.circle") }
         }
     }
 
