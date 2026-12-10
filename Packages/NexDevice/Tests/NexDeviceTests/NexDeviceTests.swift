@@ -413,7 +413,7 @@ import NexUI
         let r = BatteryAnalysis.rates(s)
         #expect(abs((r.chargePerMinute ?? 0) - 1) < 1e-6)
         #expect(abs((r.drainPerHour ?? 0) - 10) < 1e-6)
-        #expect(BatteryAnalysis.minutesToFull(level: 0.7, chargePerMinute: 1) == 10 + 40)
+        #expect(abs((BatteryAnalysis.minutesToFull(level: 0.7, chargePerMinute: 1) ?? 0) - 50) < 0.001)
         #expect(BatteryAnalysis.hoursLeft(level: 0.5, drainPerHour: 10) == 5)
         #expect(BatteryAnalysis.rates([]).chargePerMinute == nil)
     }

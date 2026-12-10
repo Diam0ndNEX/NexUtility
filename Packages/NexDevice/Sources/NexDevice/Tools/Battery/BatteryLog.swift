@@ -43,7 +43,7 @@ public enum BatteryAnalysis {
     /// Minutes until full at a charge rate (iOS slows charging past 80 %, so the last 20 % counts double).
     public static func minutesToFull(level: Double, chargePerMinute: Double) -> Double? {
         guard chargePerMinute > 0, level < 1 else { return nil }
-        let pct = level * 100
+        let pct = (level * 1000).rounded() / 10
         let fast = max(min(80, 100) - pct, 0)
         let slow = 100 - max(pct, 80)
         return fast / chargePerMinute + slow / (chargePerMinute / 2)
