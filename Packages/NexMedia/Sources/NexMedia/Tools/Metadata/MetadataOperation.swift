@@ -164,7 +164,12 @@ public enum MetadataReader {
         if let items = try? await asset.load(.metadata) {
             for item in items {
                 let key = item.commonKey?.rawValue ?? item.identifier?.rawValue ?? "?"
-                let value = (try? await item.load(.stringValue)) ?? ((try? await item.load(.value)).map { describe($0) } ?? "")
+                var value = ""
+                if let text = try? await item.load(.stringValue) {
+                    value = text
+                } else if let raw = try? await item.load(.value) {
+                    value = describe(raw)
+                }
                 metaFields.append(MetadataField(group: "Metadata", key: key, value: value))
                 if key.lowercased().contains("location"), let c = parseISO6709(value) { r.coordinate = c }
                 if key.contains("make") || key.contains("model") { r.privateItems.append("Device: \(value)") }
