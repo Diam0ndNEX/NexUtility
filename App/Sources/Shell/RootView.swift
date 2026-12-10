@@ -34,20 +34,12 @@ struct RootView: View {
         .overlay(alignment: .bottom) { JobBanner() }
         .overlay(alignment: .topLeading) {
             if UserDefaults.standard.bool(forKey: "NexTour") {
-                // The tour advances itself; UITests/UITour.swift waits for the label to change and screenshots.
-                Text(router.tourStepName.isEmpty ? "start" : router.tourStepName)
-                    .font(.system(size: 2))
-                    .accessibilityIdentifier("nex-tour-step")
-                    .frame(width: 12, height: 4)
-                    .opacity(0.05)
+                // CI UI tour (tools/ci/test.sh): the app walks AppRouter.tourSteps by itself and renders each
+                // screen into -NexShotsDir, so no XCUITest polling is needed.
+                Color.clear
+                    .frame(width: 1, height: 1)
                     .allowsHitTesting(false)
-                    .task {
-                        try? await Task.sleep(nanoseconds: 2_500_000_000)
-                        while router.tourStepName != "end" {
-                            router.advanceTour()
-                            try? await Task.sleep(nanoseconds: 4_500_000_000)
-                        }
-                    }
+                    .task { await TourCamera.run(router) }
             }
         }
     }

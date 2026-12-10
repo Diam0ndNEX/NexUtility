@@ -23,8 +23,7 @@ Packages/
   NexDev/       Developer and text tools   (ToolCategory.developer)
   NexEveryday/  Everyday tools             (ToolCategory.everyday)
   NexDevice/    Device and diagnostics     (ToolCategory.device)
-UITests/                  UI tour: screenshots of every screen (CI artifact)
-tools/ci/                 CI scripts (build_ipa.sh, test.sh, common.sh)
+tools/ci/                 CI scripts (build_ipa.sh, test.sh incl. the UI tour, common.sh)
 tools/source/             GitHub Release + Flarestore source publishing
 project.yml               XcodeGen (the .xcodeproj is generated, never committed)
 VERSION                   major.minor; CI appends the run number
