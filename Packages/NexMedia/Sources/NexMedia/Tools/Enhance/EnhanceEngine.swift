@@ -170,7 +170,7 @@ enum MLImageIO {
             guard let first = ml.modelDescription.inputDescriptionsByName.min(by: { $0.key < $1.key }),
                   let outName = ml.modelDescription.outputDescriptionsByName.keys.sorted().first
             else { throw JobFailure("The model has no inputs.") }
-            let provider = try MLDictionaryFeatureProvider(dictionary: [first.key: try input(first.value)])
+            let provider = try MLDictionaryFeatureProvider(dictionary: [first.key: input(first.value)])
             let result = try ml.prediction(from: provider)
             guard let value = result.featureValue(for: outName) else { throw JobFailure("The model returned nothing.") }
             return value

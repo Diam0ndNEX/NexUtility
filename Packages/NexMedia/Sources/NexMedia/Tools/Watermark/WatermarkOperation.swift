@@ -83,7 +83,7 @@ public struct WatermarkOperation: ToolOperation {
                     return .jpeg
                 }()
                 let meta = format.supportsMetadata ? ImageMetadata.carried(item.properties(), policy: options.metadata) : [:]
-                let data = try ImageIOKit.encode(format.supportsAlpha ? marked : try ImageOps.flatten(marked, background: CGColor(gray: 1, alpha: 1)),
+                let data = try ImageIOKit.encode(format.supportsAlpha ? marked : ImageOps.flatten(marked, background: CGColor(gray: 1, alpha: 1)),
                                                  as: format, options: .init(quality: options.quality, metadata: meta))
                 let temp = context.workspace.appendingPathComponent(UUID().uuidString)
                 try data.write(to: temp)
