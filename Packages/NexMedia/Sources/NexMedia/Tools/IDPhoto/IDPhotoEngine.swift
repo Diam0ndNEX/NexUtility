@@ -159,7 +159,7 @@ public enum IDPhotoEngine {
         var buf = [UInt8](repeating: 0, count: 8 * rows)
         buf.withUnsafeMutableBytes { p in
             guard let ctx = CGContext(data: p.baseAddress, width: 8, height: rows, bitsPerComponent: 8, bytesPerRow: 8,
-                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
+                                      space: CGColorSpace(name: CGColorSpace.genericGrayGamma2_2)!, bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
             ctx.draw(cg, in: CGRect(x: 0, y: 0, width: 8, height: rows))
         }
         // Bitmap row 0 is the top of the image.

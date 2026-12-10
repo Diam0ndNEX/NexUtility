@@ -77,7 +77,7 @@ public enum ImageOps {
 
     /// A colour space we can draw into (RGB model); grayscale/CMYK sources go to sRGB.
     public static func workingSpace(for image: CGImage) -> CGColorSpace {
-        if let s = image.colorSpace, s.model == .rgb, CGColorSpaceSupportsOutput(s) { return s }
+        if let s = image.colorSpace, s.model == .rgb, s.supportsOutput { return s }
         return ImageIOKit.sRGB
     }
 

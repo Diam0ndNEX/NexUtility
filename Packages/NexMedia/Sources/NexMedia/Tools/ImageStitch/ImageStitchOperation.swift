@@ -200,7 +200,7 @@ public enum OverlapFinder {
         var buf = [UInt8](repeating: 0, count: columns * h)
         buf.withUnsafeMutableBytes { p in
             guard let ctx = CGContext(data: p.baseAddress, width: columns, height: h, bitsPerComponent: 8, bytesPerRow: columns,
-                                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
+                                      space: CGColorSpace(name: CGColorSpace.genericGrayGamma2_2)!, bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return }
             ctx.interpolationQuality = .medium
             ctx.draw(image, in: CGRect(x: 0, y: 0, width: columns, height: h))
         }
