@@ -1,0 +1,12 @@
+build/
+*.ipa
+NexUtility.xcodeproj/
+App/Info.plist
+Extensions/Widget/Info.plist
+Extensions/Share/Info.plist
+.build/
+.swiftpm/
+Packages/*/.build/
+Packages/*/.swiftpm/
+*.xcresult
+.DS_Store

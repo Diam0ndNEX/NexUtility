@@ -1,0 +1,15 @@
+import SwiftUI
+import NexCore
+import NexUI
+
+/// The media group. Every tool of this group is listed here, one line each.
+/// See docs/CONTRIBUTING.md: put each tool in its own folder under Sources/NexMedia/Tools/<ToolName>/.
+public enum NexMediaModule: ToolModule {
+    public static let category = ToolCategory.media
+
+    @MainActor public static var tools: [ToolDescriptor] {
+        [
+            // Add tools here, e.g. ExampleTool.descriptor,
+        ]
+    }
+}

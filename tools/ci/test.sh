@@ -1,0 +1,44 @@
+#!/bin/bash
+# Unit tests of every package + the UI tour on one simulator.
+#   test.sh iphone   all unit tests and the tour (blocks the release when anything fails)
+#   test.sh ipad     the tour only (screenshots for review)
+source "$(dirname "$0")/common.sh"
+KIND="${1:-iphone}"
+
+step "pick simulator"
+pick() { # <preferred name regex> <family regex>
+  xcrun simctl list devices available -j | python3 -c '
+import json, re, sys
+want, family = sys.argv[1], sys.argv[2]
+devs = [d for rt, ds in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in ds]
+best = [d for d in devs if re.search(want, d["name"])] or [d for d in devs if re.search(family, d["name"])]
+print(best[-1]["udid"] if best else "")' "$1" "$2"
+}
+if [ "$KIND" = "ipad" ]; then UDID=$(pick 'iPad Pro 13-inch \(M5\)|iPad Pro 13' '^iPad'); else UDID=$(pick 'iPhone 17 Pro Max' '^iPhone'); fi
+[ -n "$UDID" ] || { echo "::error::no simulator"; xcrun simctl list devices available; exit 1; }
+xcrun simctl list devices | grep "$UDID"
+xcrun simctl boot "$UDID" 2>/dev/null || true
+
+SHOTS="$ROOT/build/shots"
+mkdir -p "$SHOTS"
+ONLY=()
+[ "$KIND" = "ipad" ] && ONLY=(-only-testing:NexUtilityUITests)
+
+step "xcodebuild test ($KIND)"
+set -o pipefail
+export TEST_RUNNER_NEXUTILITY_SHOTS="$SHOTS"
+STATUS=0
+xcodebuild -project NexUtility.xcodeproj -scheme NexUtility -configuration Debug \
+  -destination "id=$UDID" -derivedDataPath build/dd-sim -resultBundlePath "build/tests-$KIND.xcresult" \
+  CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
+  MARKETING_VERSION="$NEX_VERSION" CURRENT_PROJECT_VERSION="$NEX_BUILD" \
+  -parallel-testing-enabled NO "${ONLY[@]}" test 2>&1 | tee build/test.log \
+  | grep -E "error:|✘|✔ Test run|Test Suite .* (passed|failed)|Executed [0-9]+ test|\*\* TEST|Test case .* failed|recorded an issue" || true
+grep -q "\*\* TEST SUCCEEDED \*\*" build/test.log || STATUS=1
+echo "Screenshots: $(ls "$SHOTS" | wc -l)"
+if [ $STATUS -ne 0 ]; then
+  grep -E "error:|recorded an issue|failed" build/test.log | head -60
+  echo "::error::tests failed"
+fi
+echo "::endgroup::"
+exit $STATUS

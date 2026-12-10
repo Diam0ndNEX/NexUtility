@@ -1,0 +1,129 @@
+# Every push to main: device IPA, all tests + UI tour (iPhone), UI tour (iPad) run side by side,
+# then a release with both IPAs and the Flarestore source update. Logic lives in tools/ci and tools/source.
+name: Build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/*.md"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      clean:
+        description: "Ignore the build caches"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXUTILITY_CLEAN: ${{ github.event.inputs.clean || 'false' }}
+
+jobs:
+  ipa:
+    name: Device IPA
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore caches
+        if: env.NEXUTILITY_CLEAN != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          key: ipa-${{ runner.os }}-${{ hashFiles('VERSION') }}-${{ github.run_id }}
+          restore-keys: ipa-${{ runner.os }}-
+          path: |
+            build/dd
+            build/tools-bin
+      - name: Build
+        run: bash tools/ci/build_ipa.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipas
+          path: "*.ipa"
+          retention-days: 7
+      - name: Save caches
+        if: always() && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          key: ipa-${{ runner.os }}-${{ hashFiles('VERSION') }}-${{ github.run_id }}
+          path: |
+            build/dd
+            build/tools-bin
+
+  test:
+    name: Tests (${{ matrix.device }})
+    runs-on: macos-26
+    timeout-minutes: 35
+    # The iPad run only takes screenshots for review; it never blocks a release.
+    continue-on-error: ${{ matrix.device == 'ipad' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore caches
+        if: env.NEXUTILITY_CLEAN != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          key: sim-${{ matrix.device }}-${{ github.run_id }}
+          restore-keys: sim-${{ matrix.device }}-
+          path: |
+            build/dd-sim
+            build/tools-bin
+      - name: Test
+        run: bash tools/ci/test.sh ${{ matrix.device }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots-${{ matrix.device }}
+          path: build/shots
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-log-${{ matrix.device }}
+          path: build/test.log
+          retention-days: 7
+      - name: Save caches
+        if: always() && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@v4
+        with:
+          key: sim-${{ matrix.device }}-${{ github.run_id }}
+          path: |
+            build/dd-sim
+            build/tools-bin
+
+  release:
+    name: Release + Flarestore source
+    needs: [ipa, test]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 50
+          fetch-tags: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: ipas
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/source/publish.sh "$(tr -d ' \n' < VERSION).${{ github.run_number }}" "${{ github.run_number }}"
+      - name: Delete old caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for prefix in ipa- sim-iphone- sim-ipad-; do
+            gh cache list -R "${{ github.repository }}" --key "$prefix" --sort created_at --order desc --limit 50 --json key -q '.[1:][].key' \
+              | while read -r k; do gh cache delete "$k" -R "${{ github.repository }}" >/dev/null 2>&1 || true; done
+          done

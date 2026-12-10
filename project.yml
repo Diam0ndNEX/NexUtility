@@ -1,0 +1,193 @@
+# XcodeGen config. The Xcode project is generated in CI (tools/ci/*.sh) and never committed.
+# Versions: MARKETING_VERSION / CURRENT_PROJECT_VERSION here are only local defaults; CI passes the real
+# ones (VERSION file major.minor + run number), so every push to main is a new version in Flarestore.
+name: NexUtility
+options:
+  bundleIdPrefix: com.nexutility
+  deploymentTarget:
+    iOS: "27.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: ""
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    DEBUG_INFORMATION_FORMAT: dwarf
+    ENABLE_PREVIEWS: NO
+
+packages:
+  NexCore: { path: Packages/NexCore }
+  NexUI: { path: Packages/NexUI }
+  NexDocs: { path: Packages/NexDocs }
+  NexArchive: { path: Packages/NexArchive }
+  NexMedia: { path: Packages/NexMedia }
+  NexNet: { path: Packages/NexNet }
+  NexDev: { path: Packages/NexDev }
+  NexEveryday: { path: Packages/NexEveryday }
+  NexDevice: { path: Packages/NexDevice }
+
+targets:
+  NexUtility:
+    type: application
+    platform: iOS
+    sources:
+      - App/Sources
+      - App/Assets.xcassets
+    dependencies:
+      - package: NexCore
+      - package: NexUI
+      - package: NexDocs
+      - package: NexArchive
+      - package: NexMedia
+      - package: NexNet
+      - package: NexDev
+      - package: NexEveryday
+      - package: NexDevice
+      - target: NexUtilityWidget
+      - target: NexUtilityShare
+      - sdk: CoreNFC.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nexutility.app
+        PRODUCT_NAME: NexUtility
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: NexUtility
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        NexAppGroup: group.com.nexutility.app
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UISupportsDocumentBrowser: false
+        CFBundleURLTypes:
+          - CFBundleURLName: com.nexutility.app
+            CFBundleURLSchemes: [nexutility]
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Any File
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [public.item, public.data, public.content]
+        # Every permission text the planned tools need, declared once so feature work never edits this list.
+        NSCameraUsageDescription: NexUtility uses the camera for hardware tests, scanning and the color picker.
+        NSMicrophoneUsageDescription: NexUtility uses the microphone for the sound level meter, voice to text and audio tests.
+        NSPhotoLibraryUsageDescription: NexUtility opens photos and videos you choose to convert, compress or clean them.
+        NSPhotoLibraryAddUsageDescription: NexUtility saves converted photos and videos to your library when you ask it to.
+        NSLocationWhenInUseUsageDescription: iOS only shares the Wi-Fi network name with apps that have location access. NexUtility uses it for Wi-Fi info and network tests, never stores or sends your location.
+        NSLocalNetworkUsageDescription: NexUtility scans your local network, pings devices and runs the Wi-Fi file transfer server.
+        NSBonjourServices: [_http._tcp, _https._tcp, _ssh._tcp, _smb._tcp, _airplay._tcp, _raop._tcp, _printer._tcp, _ipp._tcp, _googlecast._tcp, _companion-link._tcp, _homekit._tcp, _device-info._tcp, _sftp-ssh._tcp, _afpovertcp._tcp, _nexutility._tcp]
+        NSBluetoothAlwaysUsageDescription: NexUtility lists nearby Bluetooth devices in the Bluetooth test.
+        NSMotionUsageDescription: NexUtility reads motion sensors for the level, sensor dashboards and AirPods head tracking test.
+        NSFaceIDUsageDescription: NexUtility checks that Face ID works in the hardware test.
+        NSSpeechRecognitionUsageDescription: NexUtility turns speech into text on this device.
+        NFCReaderUsageDescription: NexUtility reads NFC tags in the NFC test.
+
+  NexUtilityWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Extensions/Widget]
+    dependencies:
+      - package: NexCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nexutility.app.widget
+        PRODUCT_NAME: NexUtilityWidget
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+    info:
+      path: Extensions/Widget/Info.plist
+      properties:
+        CFBundleDisplayName: NexUtility
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NexAppGroup: group.com.nexutility.app
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+  NexUtilityShare:
+    type: app-extension
+    platform: iOS
+    sources: [Extensions/Share]
+    dependencies:
+      - package: NexCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nexutility.app.share
+        PRODUCT_NAME: NexUtilityShare
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"
+    info:
+      path: Extensions/Share/Info.plist
+      properties:
+        CFBundleDisplayName: NexUtility
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NexAppGroup: group.com.nexutility.app
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsFileWithMaxCount: 50
+              NSExtensionActivationSupportsImageWithMaxCount: 50
+              NSExtensionActivationSupportsMovieWithMaxCount: 20
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsWebURLWithMaxCount: 10
+              NSExtensionActivationSupportsAttachmentsWithMaxCount: 50
+
+  NexUtilityUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: NexUtility
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nexutility.app.uitests
+        TEST_TARGET_NAME: NexUtility
+        GENERATE_INFOPLIST_FILE: YES
+
+schemes:
+  NexUtility:
+    build:
+      targets:
+        NexUtility: all
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - package: NexCore/NexCoreTests
+        - package: NexUI/NexUITests
+        - package: NexDocs/NexDocsTests
+        - package: NexArchive/NexArchiveTests
+        - package: NexMedia/NexMediaTests
+        - package: NexNet/NexNetTests
+        - package: NexDev/NexDevTests
+        - package: NexEveryday/NexEverydayTests
+        - package: NexDevice/NexDeviceTests
+        - NexUtilityUITests
