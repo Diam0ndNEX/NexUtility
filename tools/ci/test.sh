@@ -51,7 +51,7 @@ xcodebuild "${COMMON[@]}" "${DEST[@]}" ${ONLY[@]+"${ONLY[@]}"} -resultBundlePath
   -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 test-without-building 2>&1 | tee build/test.log \
   | grep -E "error:|✘|✔ Test run|Test Suite .* (passed|failed)|Executed [0-9]+ test|\*\* TEST|Test case .* failed|recorded an issue" || true
 echo "tests: $(( $(date +%s) - T1 )) s"
-grep -q "\*\* TEST SUCCEEDED \*\*" build/test.log || STATUS=1
+grep -qE "\*\* TEST (EXECUTE )?SUCCEEDED \*\*" build/test.log || STATUS=1
 echo "Screenshots: $(ls "$SHOTS" | wc -l)"
 # Artifacts can't be downloaded from Claude's sandbox, so the screenshots also go into the log as small
 # JPEGs (read them with tools/ci/read_shots.py <log> <dir>).
