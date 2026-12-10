@@ -107,6 +107,7 @@ struct StorageSpeedView: View {
             result = r
             if let data = try? NexJSON.encoder.encode(r) { lastJSON = String(decoding: data, as: UTF8.self) }
             CheckupStore.shared.set(StorageSpeedTool.id, .passed, note: "Write \(Self.speed(r.sequentialWrite)), read \(Self.speed(r.sequentialRead))")
+            NotificationCenter.default.post(name: .nexCheckupVerdict, object: StorageSpeedTool.id)
             Haptics.success()
         } catch is CancellationError {
         } catch {

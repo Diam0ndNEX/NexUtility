@@ -8,7 +8,9 @@ public enum NexDeviceModule: ToolModule {
     public static let category = ToolCategory.device
 
     @MainActor public static var tools: [ToolDescriptor] {
-        [
+        // The battery log records level changes whenever the app runs (see Battery Monitor).
+        BatteryLogger.shared.install()
+        return [
             MonitorTool.descriptor,
             SystemInfoTool.descriptor,
             DisplayTestTool.descriptor,
@@ -31,6 +33,13 @@ public enum NexDeviceModule: ToolModule {
             StorageSpeedTool.descriptor,
             StressTestTool.descriptor,
             ClipboardTool.descriptor,
+            FontsTool.descriptor,
+            LocaleTool.descriptor,
+            BatteryTool.descriptor,
+            AnalyticsLogTool.descriptor,
+            WebFingerprintTool.descriptor,
+            CheckupTool.descriptor,
+            FloatingMonitorTool.descriptor,
         ]
     }
 }
