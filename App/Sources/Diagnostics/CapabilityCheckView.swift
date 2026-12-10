@@ -25,7 +25,12 @@ struct CapabilityCheckView: View {
                     Label(probe.running ? "Testing…" : "Run All Tests", systemImage: "play.fill")
                 }
                 .disabled(probe.running)
-                CopyButton(probe.report)
+                CopyButton(probe.report, title: "Copy Report")
+            }
+            Section("Summary") {
+                ForEach(probe.summary, id: \.0) { item in
+                    CapabilityRow(result: .init(section: .signing, name: item.0, status: item.1, detail: item.2))
+                }
             }
             ForEach(CapabilityProbe.Section.allCases, id: \.self) { section in
                 let rows = probe.results.filter { $0.section == section }
@@ -110,8 +115,32 @@ final class CapabilityProbe: NSObject {
     @ObservationIgnored private var nfcSession: NFCNDEFReaderSession?
     @ObservationIgnored private var nfcContinuation: CheckedContinuation<String, Never>?
 
+    /// The answers that decide the design, from the detailed rows below.
+    var summary: [(String, Status, String)] {
+        func has(_ key: String) -> Bool { Entitlements.value(key) != nil }
+        func row(_ section: Section, _ name: String) -> Result? { results.first { $0.section == section && $0.name == name } }
+        var out: [(String, Status, String)] = []
+        let group = AppGroup.container != nil && AppGroup.probeWritable()
+        out.append(("App Group (widget favorites, share sheet)", group ? .ok : .fail, group ? "works" : "not available"))
+        let exts = results.filter { $0.section == .extensions }
+        out.append(("Extensions signed", exts.isEmpty ? .warn : (exts.allSatisfy { $0.status == .ok } ? .ok : .fail),
+                    exts.isEmpty ? "none found" : "\(exts.filter { $0.status == .ok }.count) of \(exts.count)"))
+        let cloud = row(.iCloud, "iCloud container")
+        out.append(("iCloud container (sync plan B)", cloud?.status ?? (has("com.apple.developer.icloud-container-identifiers") ? .info : .fail),
+                    cloud?.detail ?? (has("com.apple.developer.icloud-container-identifiers") ? "run all tests" : "entitlement missing")))
+        let folder = row(.iCloud, "Picked folder (sync plan A)")
+        out.append(("iCloud Drive folder (sync plan A)", folder?.status ?? .info, folder?.detail ?? "tap Test an iCloud Drive Folder"))
+        for (name, section, key) in [("Wi-Fi name", Section.network, "Wi-Fi info (SSID)"),
+                                     ("Multicast (LAN scan)", .network, "Multicast (LAN scan, Bonjour)"),
+                                     ("NFC", .hardware, "NFC reading")] {
+            let r = row(section, key)
+            out.append((name, r?.status ?? .info, r?.detail ?? "run all tests"))
+        }
+        return out
+    }
+
     var report: String {
-        var lines = ["NexUtility capability report", "Version \(AppInfo.versionLine), bundle \(Bundle.main.bundleIdentifier ?? "?")",
+        var lines = ["NexUtility capability report"] + summary.map { "\($0.1.tag) \($0.0): \($0.2)" } + ["", "Version \(AppInfo.versionLine), bundle \(Bundle.main.bundleIdentifier ?? "?")",
                      "Device \(DeviceModel.identifier), iOS \(UIDevice.current.systemVersion)", ""]
         for section in Section.allCases {
             let rows = results.filter { $0.section == section }

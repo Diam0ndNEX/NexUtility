@@ -53,8 +53,9 @@ public extension View {
 /// Copy text with a short confirmation.
 public struct CopyButton: View {
     let text: String
+    let title: String
     @State private var copied = false
-    public init(_ text: String) { self.text = text }
+    public init(_ text: String, title: String = "Copy") { self.text = text; self.title = title }
     public var body: some View {
         Button {
             Clipboard.copy(text)
@@ -62,7 +63,7 @@ public struct CopyButton: View {
             copied = true
             Task { try? await Task.sleep(nanoseconds: 1_200_000_000); copied = false }
         } label: {
-            Label(copied ? "Copied" : "Copy", systemImage: copied ? "checkmark" : "doc.on.doc")
+            Label(copied ? "Copied" : title, systemImage: copied ? "checkmark" : "doc.on.doc")
         }
         .disabled(text.isEmpty)
     }

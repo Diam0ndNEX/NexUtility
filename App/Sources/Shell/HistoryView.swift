@@ -2,28 +2,24 @@ import SwiftUI
 import NexCore
 import NexUI
 
+/// All jobs (pushed from Home › Recent Activity › See All, or ⌘Y).
 struct HistoryView: View {
-    @Environment(AppRouter.self) private var router
     @Environment(LibraryStores.self) private var library
     @State private var confirmClear = false
 
     var body: some View {
-        @Bindable var router = router
-        NavigationStack(path: $router.historyPath) {
-            HistoryList(toolID: nil)
-                .navigationTitle("History")
-                .navigationDestination(for: ToolRoute.self) { ToolHostView(toolID: $0.id) }
-                .toolbar {
-                    if !library.history.records.isEmpty {
-                        Button("Clear", role: .destructive) { confirmClear = true }
-                    }
+        HistoryList(toolID: nil)
+            .navigationTitle("History")
+            .toolbar {
+                if !library.history.records.isEmpty {
+                    Button("Clear", role: .destructive) { confirmClear = true }
                 }
-                .confirmationDialog("Clear all history?", isPresented: $confirmClear, titleVisibility: .visible) {
-                    Button("Clear History", role: .destructive) { library.history.deleteAll() }
-                } message: {
-                    Text("Output files are kept. Only the list of past jobs is removed.")
-                }
-        }
+            }
+            .confirmationDialog("Clear all history?", isPresented: $confirmClear, titleVisibility: .visible) {
+                Button("Clear History", role: .destructive) { library.history.deleteAll() }
+            } message: {
+                Text("Output files are kept. Only the list of past jobs is removed.")
+            }
     }
 }
 
@@ -41,7 +37,7 @@ struct HistoryList: View {
         let days = Dictionary(grouping: records) { Calendar.current.startOfDay(for: $0.startedAt) }
         List {
             ForEach(days.keys.sorted(by: >), id: \.self) { day in
-                Section(day.formatted(.relative(presentation: .named, unitsStyle: .wide)).capitalized) {
+                Section(Self.dayTitle(day)) {
                     ForEach(days[day] ?? []) { record in
                         NavigationLink(value: ToolRoute(id: record.toolID)) { HistoryRow(record: record) }
                             .swipeActions { Button("Delete", role: .destructive) { library.history.delete(id: record.id) } }
@@ -66,6 +62,18 @@ struct HistoryList: View {
                 }
             }
         }
+    }
+}
+
+extension HistoryList {
+    static func dayTitle(_ day: Date) -> String {
+        let cal = Calendar.current
+        if cal.isDateInToday(day) { return "Today" }
+        if cal.isDateInYesterday(day) { return "Yesterday" }
+        if let days = cal.dateComponents([.day], from: day, to: cal.startOfDay(for: Date())).day, days < 7 {
+            return day.formatted(.dateTime.weekday(.wide))
+        }
+        return day.formatted(date: .abbreviated, time: .omitted)
     }
 }
 

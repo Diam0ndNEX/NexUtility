@@ -14,6 +14,7 @@ public struct ToolScreen<Input: View, Options: View, Result: View>: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var running = false
     @State private var showInspector = true
+    @State private var optionsExpanded = true
 
     /// - Parameters:
     ///   - run: nil for live tools that update as you type (no Run button).
@@ -28,29 +29,49 @@ public struct ToolScreen<Input: View, Options: View, Result: View>: View {
     }
 
     public var body: some View {
-        Group {
-            if sizeClass == .regular {
-                wide
-            } else {
-                narrow
+        GeometryReader { geo in
+            Group {
+                if sizeClass == .regular {
+                    wide(sideBySide: geo.size.width - (showInspector ? 320 : 0) >= 700)
+                } else {
+                    narrow
+                }
             }
         }
         .safeAreaInset(edge: .bottom) { runBar }
     }
 
+    /// iPhone: input, options (collapsible, folds after a run so the result is in view), result.
     private var narrow: some View {
         Form {
             Section("Input") { input }
-            if Options.self != EmptyView.self { Section("Options") { options } }
+            if Options.self != EmptyView.self {
+                Section {
+                    DisclosureGroup(isExpanded: $optionsExpanded) { options } label: {
+                        Text("Options").font(.subheadline.weight(.semibold))
+                    }
+                }
+            }
             if Result.self != EmptyView.self { Section("Result") { result } }
         }
+        .scrollDismissesKeyboard(.interactively)
     }
 
-    private var wide: some View {
-        HStack(spacing: 0) {
-            Form { Section("Input") { input } }
-            Divider()
-            Form { Section("Result") { result } }
+    /// iPad: options in the inspector; input and result side by side when there's room, else stacked.
+    @ViewBuilder private func wide(sideBySide: Bool) -> some View {
+        Group {
+            if sideBySide {
+                HStack(spacing: 0) {
+                    Form { Section("Input") { input } }
+                    Divider()
+                    Form { Section("Result") { result } }
+                }
+            } else {
+                Form {
+                    Section("Input") { input }
+                    Section("Result") { result }
+                }
+            }
         }
         .inspector(isPresented: $showInspector) {
             Form { Section("Options") { options } }
@@ -70,7 +91,11 @@ public struct ToolScreen<Input: View, Options: View, Result: View>: View {
             Button {
                 guard !running else { return }
                 running = true
-                Task { await run(); running = false }
+                Task {
+                    await run()
+                    running = false
+                    if sizeClass != .regular { withAnimation { optionsExpanded = false } }
+                }
             } label: {
                 HStack {
                     if running { ProgressView().tint(.white) }

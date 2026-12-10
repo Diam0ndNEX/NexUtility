@@ -6,12 +6,12 @@ import NexUI
 struct SearchView: View {
     @Environment(AppRouter.self) private var router
     @Environment(LibraryStores.self) private var library
-    @State private var query = UserDefaults.standard.string(forKey: "NexSearchQuery") ?? ""
 
     private var items: [SearchItem] { ToolRegistry.shared.searchItems + SettingsPage.searchItems }
 
     var body: some View {
         @Bindable var router = router
+        let query = router.searchQuery
         NavigationStack(path: $router.searchPath) {
             List {
                 if query.isEmpty {
@@ -59,7 +59,7 @@ struct SearchView: View {
                 }
             }
             .navigationTitle("Search")
-            .searchable(text: $query, placement: .automatic, prompt: "Tools, formats, settings")
+            .searchable(text: $router.searchQuery, placement: .automatic, prompt: "Tools, formats, settings")
             .navigationDestination(for: ToolRoute.self) { ToolHostView(toolID: $0.id) }
         }
     }

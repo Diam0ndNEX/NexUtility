@@ -1,8 +1,8 @@
 import XCTest
 
-/// Walks every screen on the current simulator and saves a PNG per screen to $NEXUTILITY_SHOTS
-/// (CI passes TEST_RUNNER_NEXUTILITY_SHOTS). Claude reviews these before each release.
-/// Screens are opened with launch arguments (see AppRouter.init), so the tour doesn't depend on tab-bar layout.
+/// Walks every screen and saves a PNG per screen to $NEXUTILITY_SHOTS (CI passes TEST_RUNNER_NEXUTILITY_SHOTS;
+/// tools/ci/test.sh also prints them into the log). One launch per appearance: the app's tour mode
+/// (-NexTour YES, AppRouter.tourSteps) moves to the next screen each time the hidden "Tour Next" button is tapped.
 final class UITour: XCTestCase {
     private var shotsDir: URL? {
         ProcessInfo.processInfo.environment["NEXUTILITY_SHOTS"].map { URL(fileURLWithPath: $0, isDirectory: true) }
@@ -11,16 +11,24 @@ final class UITour: XCTestCase {
 
     override func setUp() { continueAfterFailure = true }
 
-    private func launch(_ args: [String], appearance: String = "dark") -> XCUIApplication {
+    private func launch(appearance: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-NexDemoData", "YES", "-appearance", appearance] + args
+        app.launchArguments = ["-NexDemoData", "YES", "-NexTour", "YES", "-appearance", appearance]
         app.launch()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
-        sleep(1)
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
+        _ = app.buttons["nex-tour-next"].waitForExistence(timeout: 15)
         return app
     }
 
-    private func shot(_ name: String, _ app: XCUIApplication) {
+    private func next(_ app: XCUIApplication) {
+        let button = app.buttons["nex-tour-next"].firstMatch
+        if button.waitForExistence(timeout: 5) {
+            button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        usleep(900_000)
+    }
+
+    private func shot(_ name: String) {
         let png = XCUIScreen.main.screenshot().pngRepresentation
         let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
         attachment.name = name
@@ -32,58 +40,35 @@ final class UITour: XCTestCase {
     }
 
     func testTour() throws {
-        var app = launch(["-NexStartTab", "home"])
-        shot("01-home", app)
-        app.swipeUp()
-        shot("02-home-scrolled", app)
-
-        app = launch(["-NexStartTab", "tools"])
-        shot("03-tools", app)
-
-        app = launch(["-NexStartTool", "documents.hash"])
-        shot("04-hash-tool", app)
+        let app = launch(appearance: "dark")
+        next(app); shot("01-home")
+        app.swipeUp(); shot("02-home-scrolled")
+        next(app); shot("03-tools")
+        next(app); shot("04-hash-tool")
         let textSegment = app.buttons["Text"].firstMatch
-        if textSegment.waitForExistence(timeout: 5) {
+        if textSegment.waitForExistence(timeout: 3) {
             textSegment.tap()
-            let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields["Text to hash"].firstMatch
-            if field.waitForExistence(timeout: 5) {
+            let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
+            if field.waitForExistence(timeout: 3) {
                 field.tap()
                 field.typeText("abc")
-                sleep(1)
-                shot("05-hash-text-result", app)
+                app.navigationBars.firstMatch.tap() // dismiss the keyboard
+                usleep(600_000)
+                shot("05-hash-text-result")
             }
         }
+        next(app); shot("06-empty-category")
+        next(app); shot("07-files")
+        next(app); shot("08-history")
+        next(app); shot("09-search")
+        next(app); shot("10-settings")
+        next(app); shot("11-appearance")
+        next(app); shot("12-capabilities")
+        next(app); shot("13-about")
+        next(app); shot("14-inbox")
 
-        app = launch(["-NexStartCategory", "network"])
-        shot("06-empty-category", app)
-
-        app = launch(["-NexStartTab", "files"])
-        shot("07-files", app)
-
-        app = launch(["-NexStartTab", "history"])
-        shot("08-history", app)
-
-        app = launch(["-NexStartTab", "search", "-NexSearchQuery", "sha"])
-        shot("09-search", app)
-
-        app = launch(["-NexStartTab", "settings"])
-        shot("10-settings", app)
-
-        app = launch(["-NexStartSetting", "appearance"])
-        shot("11-appearance", app)
-
-        app = launch(["-NexStartSetting", "capabilities"])
-        shot("12-capabilities", app)
-
-        app = launch(["-NexStartSetting", "about"])
-        shot("13-about", app)
-
-        app = launch(["-NexStartInbox", "YES"])
-        shot("14-inbox", app)
-
-        app = launch(["-NexStartTab", "home"], appearance: "light")
-        shot("15-home-light", app)
-        app = launch(["-NexStartTool", "documents.hash"], appearance: "light")
-        shot("16-hash-light", app)
+        let light = launch(appearance: "light")
+        next(light); shot("15-home-light")
+        next(light); next(light); shot("16-hash-light")
     }
 }

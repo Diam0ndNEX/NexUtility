@@ -31,7 +31,15 @@ struct HomeView: View {
             }
             .navigationTitle("NexUtility")
             .navigationDestination(for: ToolRoute.self) { ToolHostView(toolID: $0.id) }
+            .navigationDestination(for: HomeRoute.self) { route in
+                switch route {
+                case .history: HistoryView()
+                }
+            }
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { router.showHistory() } label: { Label("History", systemImage: "clock.arrow.circlepath") }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { router.showInbox() } label: {
                         Label("Inbox", systemImage: inboxCount > 0 ? "tray.full" : "tray")
@@ -61,7 +69,8 @@ struct HomeView: View {
         Button { router.tab = .search } label: {
             HStack {
                 Image(systemName: "magnifyingglass")
-                Text("Search \(ToolRegistry.shared.all.count) tools and settings")
+                Text(ToolRegistry.shared.all.count == 1 ? "Search tools and settings"
+                     : "Search \(ToolRegistry.shared.all.count) tools and settings")
                 Spacer()
             }
             .foregroundStyle(.secondary)
@@ -139,7 +148,7 @@ struct HomeView: View {
     @ViewBuilder private var activitySection: some View {
         let items = Array(library.historyNewestFirst.prefix(4))
         if !items.isEmpty {
-            SectionHeader("Recent Activity", action: ("See All", { router.tab = .history }))
+            SectionHeader("Recent Activity", action: ("See All", { router.showHistory() }))
             VStack(spacing: 0) {
                 ForEach(items) { record in
                     NavigationLink(value: ToolRoute(id: record.toolID)) { HistoryRow(record: record) }
@@ -174,6 +183,8 @@ struct HomeView: View {
         }
     }
 }
+
+enum HomeRoute: Hashable { case history }
 
 struct SectionHeader: View {
     let title: String

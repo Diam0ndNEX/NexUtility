@@ -4,14 +4,13 @@ import NexUI
 
 /// Top-level sections. Raw values are stored (tab customization, deep links): don't rename.
 enum AppTab: String, CaseIterable, Identifiable {
-    case home, tools, files, history, settings, search
+    case home, tools, files, settings, search
     var id: String { rawValue }
     var title: String {
         switch self {
         case .home: "Home"
         case .tools: "Tools"
         case .files: "Files"
-        case .history: "History"
         case .settings: "Settings"
         case .search: "Search"
         }
@@ -21,7 +20,6 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .home: "house"
         case .tools: "square.grid.2x2"
         case .files: "folder"
-        case .history: "clock.arrow.circlepath"
         case .settings: "gearshape"
         case .search: "magnifyingglass"
         }
@@ -34,22 +32,49 @@ enum AppTab: String, CaseIterable, Identifiable {
 final class AppRouter {
     var tab: AppTab = .home
     var homePath = NavigationPath()
-    var historyPath = NavigationPath()
     var searchPath = NavigationPath()
     var settingsPath = NavigationPath()
     /// Tools tab (split view): selected category and tool.
     var toolsCategory: ToolCategory? = .documents
     var toolsSelection: String?
     var showingInbox = false
+    var searchQuery = ""
+    /// UI tour (launch argument -NexTour YES): the next screen to show.
+    var tourStep = 0
 
     init() {
         // Launch arguments used by the UI tour (UITests/): -NexStartTab tools -NexStartTool documents.hash ...
         let d = UserDefaults.standard
         if let c = d.string(forKey: "NexStartCategory").flatMap(ToolCategory.init(rawValue:)) { open(category: c) }
         if let id = d.string(forKey: "NexStartTool") { open(toolID: id) }
-        if let t = d.string(forKey: "NexStartTab").flatMap(AppTab.init(rawValue:)) { tab = t }
+        if let t = d.string(forKey: "NexStartTab") { handle(url: DeepLink.tab(t).url) }
         if let p = d.string(forKey: "NexStartSetting").flatMap(SettingsPage.init(rawValue:)) { open(setting: p) }
         if d.bool(forKey: "NexStartInbox") { showingInbox = true }
+        if let q = d.string(forKey: "NexSearchQuery") { searchQuery = q }
+    }
+
+    static let tourSteps: [String] = [
+        "tab/home", "tab/tools", "tool/documents.hash", "category/network", "tab/files", "tab/history",
+        "search/sha", "tab/settings", "setting/appearance", "setting/capabilities", "setting/about", "inbox",
+    ]
+
+    /// Moves the UI tour to its next screen.
+    func advanceTour() {
+        guard tourStep < Self.tourSteps.count else { return }
+        let step = Self.tourSteps[tourStep]
+        tourStep += 1
+        showingInbox = false
+        if step.hasPrefix("search/") {
+            searchQuery = String(step.dropFirst(7))
+            tab = .search
+        } else if step.hasPrefix("setting/"), let page = SettingsPage(rawValue: String(step.dropFirst(8))) {
+            open(setting: page)
+        } else if let url = URL(string: "\(AppInfo.urlScheme)://\(step)") {
+            homePath = NavigationPath()
+            settingsPath = NavigationPath()
+            toolsSelection = nil
+            handle(url: url)
+        }
     }
 
     func open(toolID: String) {
@@ -71,6 +96,13 @@ final class AppRouter {
         settingsPath.append(setting)
     }
 
+    /// History lives under Home (iPhone shows at most five tabs).
+    func showHistory() {
+        tab = .home
+        homePath = NavigationPath()
+        homePath.append(HomeRoute.history)
+    }
+
     func showInbox() {
         tab = .home
         showingInbox = true
@@ -81,7 +113,8 @@ final class AppRouter {
             switch link {
             case .tool(let id): open(toolID: id)
             case .category(let c): open(category: c)
-            case .tab(let t): if let tab = AppTab(rawValue: t) { self.tab = tab }
+            case .tab(let t):
+                if t == "history" { showHistory() } else if let tab = AppTab(rawValue: t) { self.tab = tab }
             case .inbox: showInbox()
             }
             return

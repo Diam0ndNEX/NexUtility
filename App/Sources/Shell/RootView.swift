@@ -20,8 +20,6 @@ struct RootView: View {
                 NavigationStack { FilesBrowserView() }
             }
             .customizationID("tab.files")
-            Tab(AppTab.history.title, systemImage: AppTab.history.symbol, value: AppTab.history) { HistoryView() }
-                .customizationID("tab.history")
             Tab(AppTab.settings.title, systemImage: AppTab.settings.symbol, value: AppTab.settings) { SettingsView() }
                 .customizationID("tab.settings")
             Tab(value: AppTab.search, role: .search) { SearchView() }
@@ -31,6 +29,14 @@ struct RootView: View {
         .tabViewCustomization($customization)
         .sheet(isPresented: $router.showingInbox) { InboxView() }
         .overlay(alignment: .bottom) { JobBanner() }
+        .overlay(alignment: .topLeading) {
+            if UserDefaults.standard.bool(forKey: "NexTour") {
+                Button("Tour Next") { router.advanceTour() }
+                    .accessibilityIdentifier("nex-tour-next")
+                    .frame(width: 12, height: 12)
+                    .opacity(0.05)
+            }
+        }
     }
 }
 
@@ -72,7 +78,11 @@ struct ToolHostView: View {
                     }
                 }
                 .sheet(isPresented: $showHistory) {
-                    NavigationStack { HistoryList(toolID: toolID).navigationTitle("\(tool.info.title) History") }
+                    NavigationStack {
+                        HistoryList(toolID: toolID)
+                            .navigationTitle("\(tool.info.title) History")
+                            .navigationDestination(for: ToolRoute.self) { ToolHostView(toolID: $0.id) }
+                    }
                         .presentationDetents([.medium, .large])
                 }
                 .onAppear { library.noteOpened(toolID) }
@@ -121,7 +131,8 @@ struct AppCommands: Commands {
             Button("Home") { router.tab = .home }.keyboardShortcut("1", modifiers: .command)
             Button("Tools") { router.tab = .tools }.keyboardShortcut("2", modifiers: .command)
             Button("Files") { router.tab = .files }.keyboardShortcut("3", modifiers: .command)
-            Button("History") { router.tab = .history }.keyboardShortcut("4", modifiers: .command)
+            Button("Settings") { router.tab = .settings }.keyboardShortcut("4", modifiers: .command)
+            Button("History") { router.showHistory() }.keyboardShortcut("y", modifiers: .command)
             Button("Search") { router.tab = .search }.keyboardShortcut("f", modifiers: .command)
             Button("Inbox") { router.showInbox() }.keyboardShortcut("i", modifiers: [.command, .shift])
             Divider()

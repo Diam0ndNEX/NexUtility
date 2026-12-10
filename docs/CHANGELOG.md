@@ -7,3 +7,6 @@
 - Inbox for shared files, Open In, Paste and Import. Share extension and Home Screen widget.
 - Capability Check: shows which capabilities survived signing, with a report to copy.
 - First tool: Hash and Checksum (MD5, SHA-1, SHA-256/384/512, CRC32, compare).
+- iPhone tab bar: Home, Tools, Files, Settings and Search (History moved under Home, ⌘Y), so nothing hides in "More".
+- Tools: options fold away after a run on iPhone; on iPad input and result sit side by side only when there's room.
+- History groups by Today / Yesterday / weekday. Capability Check starts with a summary of what matters.

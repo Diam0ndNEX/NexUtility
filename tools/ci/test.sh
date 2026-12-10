@@ -25,16 +25,27 @@ mkdir -p "$SHOTS"
 ONLY=()
 [ "$KIND" = "ipad" ] && ONLY=(-only-testing:NexUtilityUITests)
 
-step "xcodebuild test ($KIND)"
+step "xcodebuild build-for-testing ($KIND)"
 set -o pipefail
 export TEST_RUNNER_NEXUTILITY_SHOTS="$SHOTS"
 STATUS=0
-xcodebuild -project NexUtility.xcodeproj -scheme NexUtility -configuration Debug \
-  -destination "id=$UDID" -derivedDataPath build/dd-sim -resultBundlePath "build/tests-$KIND.xcresult" \
-  CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO \
-  MARKETING_VERSION="$NEX_VERSION" CURRENT_PROJECT_VERSION="$NEX_BUILD" \
-  -parallel-testing-enabled NO ${ONLY[@]+"${ONLY[@]}"} test 2>&1 | tee build/test.log \
+COMMON=(-project NexUtility.xcodeproj -scheme NexUtility -configuration Debug -destination "id=$UDID"
+  -derivedDataPath build/dd-sim CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
+  MARKETING_VERSION="$NEX_VERSION" CURRENT_PROJECT_VERSION="$NEX_BUILD")
+T0=$(date +%s)
+xcodebuild "${COMMON[@]}" build-for-testing 2>&1 | tee build/build-for-testing.log | grep -E "error:|\*\* TEST BUILD" || true
+T1=$(date +%s)
+echo "build-for-testing: $((T1 - T0)) s"
+if ! grep -q "TEST BUILD SUCCEEDED" build/build-for-testing.log; then
+  grep -E "error:" build/build-for-testing.log | head -40
+  cp build/build-for-testing.log build/test.log
+  echo "::error::test build failed"; exit 1
+fi
+step "xcodebuild test-without-building ($KIND)"
+xcodebuild "${COMMON[@]}" -resultBundlePath "build/tests-$KIND.xcresult" -parallel-testing-enabled NO \
+  ${ONLY[@]+"${ONLY[@]}"} test-without-building 2>&1 | tee build/test.log \
   | grep -E "error:|✘|✔ Test run|Test Suite .* (passed|failed)|Executed [0-9]+ test|\*\* TEST|Test case .* failed|recorded an issue" || true
+echo "tests: $(( $(date +%s) - T1 )) s"
 grep -q "\*\* TEST SUCCEEDED \*\*" build/test.log || STATUS=1
 echo "Screenshots: $(ls "$SHOTS" | wc -l)"
 # Artifacts can't be downloaded from Claude's sandbox, so the screenshots also go into the log as small

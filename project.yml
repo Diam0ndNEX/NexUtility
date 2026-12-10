@@ -160,6 +160,35 @@ targets:
               NSExtensionActivationSupportsWebURLWithMaxCount: 10
               NSExtensionActivationSupportsAttachmentsWithMaxCount: 50
 
+  # All package tests in one bundle: one simulator launch instead of nine (CI speed).
+  NexUtilityTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Packages/NexCore/Tests/NexCoreTests
+      - Packages/NexUI/Tests/NexUITests
+      - Packages/NexDocs/Tests/NexDocsTests
+      - Packages/NexArchive/Tests/NexArchiveTests
+      - Packages/NexMedia/Tests/NexMediaTests
+      - Packages/NexNet/Tests/NexNetTests
+      - Packages/NexDev/Tests/NexDevTests
+      - Packages/NexEveryday/Tests/NexEverydayTests
+      - Packages/NexDevice/Tests/NexDeviceTests
+    dependencies:
+      - package: NexCore
+      - package: NexUI
+      - package: NexDocs
+      - package: NexArchive
+      - package: NexMedia
+      - package: NexNet
+      - package: NexDev
+      - package: NexEveryday
+      - package: NexDevice
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.nexutility.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+
   NexUtilityUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -181,13 +210,5 @@ schemes:
       config: Debug
       gatherCoverageData: false
       targets:
-        - package: NexCore/NexCoreTests
-        - package: NexUI/NexUITests
-        - package: NexDocs/NexDocsTests
-        - package: NexArchive/NexArchiveTests
-        - package: NexMedia/NexMediaTests
-        - package: NexNet/NexNetTests
-        - package: NexDev/NexDevTests
-        - package: NexEveryday/NexEverydayTests
-        - package: NexDevice/NexDeviceTests
+        - NexUtilityTests
         - NexUtilityUITests
