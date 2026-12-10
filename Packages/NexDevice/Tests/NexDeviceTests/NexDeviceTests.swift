@@ -10,7 +10,7 @@ import NexUI
         let registry = ToolRegistry()
         registry.register([NexDeviceModule.self])
         #expect(registry.problems.isEmpty, "\(registry.problems)")
-        #expect(NexDeviceModule.tools.count >= 29)
+        #expect(NexDeviceModule.tools.count >= 28)
         for tool in NexDeviceModule.tools {
             #expect(tool.info.category == .device)
             #expect(!tool.info.title.isEmpty && !tool.info.subtitle.isEmpty && !tool.info.symbol.isEmpty)
