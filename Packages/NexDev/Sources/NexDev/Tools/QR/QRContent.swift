@@ -199,7 +199,7 @@ public struct QRContent: Codable, Hashable, Sendable {
     static func wifiEscape(_ s: String) -> String {
         var out = ""
         for c in s {
-            if "\;,:\"".contains(c) { out.append("\\") }
+            if "\\;,:\"".contains(c) { out.append("\\") }
             out.append(c)
         }
         return out
@@ -211,7 +211,7 @@ public struct QRContent: Codable, Hashable, Sendable {
     }
 
     static func vEscape(_ s: String) -> String {
-        s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: ";", with: "\;")
+        s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: ";", with: "\\;")
             .replacingOccurrences(of: ",", with: "\\,").replacingOccurrences(of: "\n", with: "\\n")
     }
 

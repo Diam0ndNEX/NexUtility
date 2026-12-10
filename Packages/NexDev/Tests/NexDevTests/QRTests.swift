@@ -7,10 +7,10 @@ import Testing
         var c = QRContent(type: .wifi)
         c.ssid = "Cafe;Guest"
         c.password = "p:a\\ss,\"x"
-        #expect(c.payload == "WIFI:T:WPA;S:Cafe\;Guest;P:p\\:a\\\\ss\\,\\\"x;;")
+        #expect(c.payload == "WIFI:T:WPA;S:Cafe\\;Guest;P:p\\:a\\\\ss\\,\\\"x;;")
         c.security = .none
         c.hidden = true
-        #expect(c.payload == "WIFI:T:nopass;S:Cafe\;Guest;H:true;;")
+        #expect(c.payload == "WIFI:T:nopass;S:Cafe\\;Guest;H:true;;")
     }
 
     @Test func testURLGetsScheme() {
