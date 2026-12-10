@@ -123,7 +123,6 @@ public enum CodeGenerator {
         case .pdf417:
             let f = CIFilter.pdf417BarcodeGenerator()
             f.message = Data(payload.utf8)
-            f.minHeight = 1
             return try read(f.outputImage)
         case .code128:
             guard let data = payload.data(using: .ascii), payload.unicodeScalars.allSatisfy({ $0.value < 128 }) else {
@@ -132,14 +131,15 @@ public enum CodeGenerator {
             let f = CIFilter.code128BarcodeGenerator()
             f.message = data
             f.quietSpace = 0
-            f.barcodeHeight = 1
             return try read(f.outputImage, collapseRows: true)
         }
     }
 
     /// Reads the black and white pixels the Core Image filter made, trimmed to the dark area.
     static func read(_ image: CIImage?, collapseRows: Bool = false) throws -> CodeMatrix {
-        guard let image, image.extent.width > 0, image.extent.height > 0, image.extent.width < 10_000 else { throw CodeError.tooLong }
+        guard let raw = image, raw.extent.width > 0, raw.extent.height > 0, raw.extent.width < 10_000 else { throw CodeError.tooLong }
+        // Some generators leave the light modules transparent; put them on white first.
+        let image = raw.composited(over: CIImage(color: .white).cropped(to: raw.extent))
         let w = Int(image.extent.width), h = Int(image.extent.height)
         var pixels = [UInt8](repeating: 255, count: w * h)
         pixels.withUnsafeMutableBytes { buf in

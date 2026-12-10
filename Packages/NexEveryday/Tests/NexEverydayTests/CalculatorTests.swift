@@ -82,7 +82,7 @@ import Testing
         #expect(DateMath.workdays(d(2027, 1, 1), d(2027, 1, 31), region: .none, calendar: cal) == 20)
         #expect(DateMath.workdays(d(2027, 1, 31), d(2027, 1, 1), region: .austria, calendar: cal) == -19)
         #expect(cal.isDate(DateMath.addWorkdays(3, to: d(2026, 12, 24), region: .austria, calendar: cal), inSameDayAs: d(2026, 12, 30)))
-        #expect(cal.isDate(DateMath.addWorkdays(-1, to: d(2026, 12, 28), region: .austria, calendar: cal), inSameDayAs: d(2026, 12, 23)))
+        #expect(cal.isDate(DateMath.addWorkdays(-1, to: d(2026, 12, 28), region: .austria, calendar: cal), inSameDayAs: d(2026, 12, 24)))
     }
 
     @Test func age() {

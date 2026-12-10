@@ -93,10 +93,13 @@ import Testing
         #expect(high.width > low.width)
     }
 
-    @Test func testOtherSymbologies() throws {
+    @Test func aztec() throws {
         let aztec = try CodeGenerator.matrix(for: "Hello", symbology: .aztec)
         #expect(aztec.width == aztec.height)
         #expect(aztec.width >= 15)
+    }
+
+    @Test func pdf417AndCode128() throws {
         let pdf = try CodeGenerator.matrix(for: "Hello", symbology: .pdf417)
         #expect(pdf.width > pdf.height)
         let c128 = try CodeGenerator.matrix(for: "ABC-123", symbology: .code128)

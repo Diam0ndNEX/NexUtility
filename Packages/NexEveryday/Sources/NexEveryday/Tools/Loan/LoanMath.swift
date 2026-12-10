@@ -164,7 +164,8 @@ public enum LoanMath {
             while balance > 0 && k <= cap {
                 let interest = round2(balance * r)
                 var principalPart = pay - interest
-                if principalPart > balance { principalPart = balance }
+                // The last planned payment clears the cents left over from rounding the payment.
+                if principalPart > balance || (fixed == nil && k == n) { principalPart = balance }
                 var extraPart: Decimal = 0
                 if extra {
                     extraPart = input.extraPayment
