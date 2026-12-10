@@ -119,20 +119,6 @@ struct ProblemList: View {
     }
 }
 
-/// Picks a folder (Files, iCloud Drive, a USB drive).
-struct FolderPickerButton: View {
-    let title: String
-    let onPick: (URL) -> Void
-    @State private var showing = false
-    init(_ title: String = "Choose Folder", onPick: @escaping (URL) -> Void) { self.title = title; self.onPick = onPick }
-    var body: some View {
-        Button { showing = true } label: { Label(title, systemImage: "folder.badge.plus") }
-            .fileImporter(isPresented: $showing, allowedContentTypes: [.folder], allowsMultipleSelection: false) { result in
-                if case .success(let urls) = result, let u = urls.first { onPick(u) }
-            }
-    }
-}
-
 /// Sample files for the UI tour (only in demo mode, only inside the app's own Documents).
 enum DemoSamples {
     static var folder: URL { NexPaths.documents.appendingPathComponent("Samples", isDirectory: true) }
