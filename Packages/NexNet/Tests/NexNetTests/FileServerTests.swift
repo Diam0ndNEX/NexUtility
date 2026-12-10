@@ -36,11 +36,16 @@ import Network
     }
 
     @Test func byteRanges() throws {
-        #expect(try parseByteRange(nil, size: 100) == nil)
-        #expect(try parseByteRange("bytes=0-9", size: 100) == 0...9)
-        #expect(try parseByteRange("bytes=90-", size: 100) == 90...99)
-        #expect(try parseByteRange("bytes=-10", size: 100) == 90...99)
-        #expect(try parseByteRange("bytes=50-500", size: 100) == 50...99)
+        let v8 = try parseByteRange(nil, size: 100)
+        #expect(v8 == nil)
+        let v9 = try parseByteRange("bytes=0-9", size: 100)
+        #expect(v9 == 0...9)
+        let v10 = try parseByteRange("bytes=90-", size: 100)
+        #expect(v10 == 90...99)
+        let v11 = try parseByteRange("bytes=-10", size: 100)
+        #expect(v11 == 90...99)
+        let v12 = try parseByteRange("bytes=50-500", size: 100)
+        #expect(v12 == 50...99)
         #expect(throws: NetError.self) { try parseByteRange("bytes=100-", size: 100) }
         #expect(throws: NetError.self) { try parseByteRange("bytes=9-3", size: 100) }
     }
@@ -124,7 +129,8 @@ private func rawHTTP(_ port: UInt16, _ request: String, body: Data = Data()) asy
         let payload = Data("hello from the test".utf8)
         let up = try await rawHTTP(port, "PUT /up/Docs/hello.txt HTTP/1.1\r\nHost: x\r\nContent-Length: \(payload.count)\r\nConnection: close\r\n\r\n", body: payload)
         #expect(up.status == 201)
-        #expect(try Data(contentsOf: root.appendingPathComponent("Docs/hello.txt")) == payload)
+        let v13 = try Data(contentsOf: root.appendingPathComponent("Docs/hello.txt"))
+        #expect(v13 == payload)
 
         // Chunked upload of a second copy gets a unique name.
         let chunked = Data("6\r\nchunky\r\n0\r\n\r\n".utf8)
@@ -170,7 +176,8 @@ private func rawHTTP(_ port: UInt16, _ request: String, body: Data = Data()) asy
         let ok = try await rawHTTP(port, "GET /api/list HTTP/1.1\r\nHost: x\r\n\(auth)\r\nConnection: close\r\n\r\n")
         #expect(ok.status == 200)
         let wrong = "Authorization: Basic " + Data("me:0000".utf8).base64EncodedString()
-        #expect(try await rawHTTP(port, "GET /dl/a.txt HTTP/1.1\r\nHost: x\r\n\(wrong)\r\nConnection: close\r\n\r\n").status == 401)
+        let v14 = try await rawHTTP(port, "GET /dl/a.txt HTTP/1.1\r\nHost: x\r\n\(wrong)\r\nConnection: close\r\n\r\n").status
+        #expect(v14 == 401)
 
         let login = try await rawHTTP(port, "POST /api/login HTTP/1.1\r\nHost: x\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: 8\r\nConnection: close\r\n\r\n", body: Data("pin=4821".utf8))
         #expect(login.status == 302)
@@ -190,12 +197,15 @@ private func rawHTTP(_ port: UInt16, _ request: String, body: Data = Data()) asy
         let server = FileServer(root: root, options: o)
         let port = try await server.start()
         defer { server.stop() }
-        #expect(try await rawHTTP(port, "MKCOL /dav/New HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n").status == 201)
-        #expect(try await rawHTTP(port, "PUT /dav/New/n.txt HTTP/1.1\r\nHost: x\r\nContent-Length: 2\r\nConnection: close\r\n\r\n", body: Data("hi".utf8)).status == 201)
+        let v15 = try await rawHTTP(port, "MKCOL /dav/New HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n").status
+        #expect(v15 == 201)
+        let v16 = try await rawHTTP(port, "PUT /dav/New/n.txt HTTP/1.1\r\nHost: x\r\nContent-Length: 2\r\nConnection: close\r\n\r\n", body: Data("hi".utf8)).status
+        #expect(v16 == 201)
         let find = try await rawHTTP(port, "PROPFIND /dav/New HTTP/1.1\r\nHost: x\r\nDepth: 1\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
         #expect(find.status == 207)
         #expect(String(decoding: find.body, as: UTF8.self).contains("n.txt"))
-        #expect(try await rawHTTP(port, "DELETE /dav/New/n.txt HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n").status == 204)
+        let v17 = try await rawHTTP(port, "DELETE /dav/New/n.txt HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n").status
+        #expect(v17 == 204)
         #expect(!FileManager.default.fileExists(atPath: root.appendingPathComponent("New/n.txt").path))
     }
 }

@@ -195,7 +195,8 @@ import Foundation
         #expect(Array(q.suffix(11)) == [0, 0, 41, 0x04, 0xD0, 0, 0, 0x80, 0, 0, 0])
         #expect(throws: DNSParseError.self) { try DNSWire.encodeName(String(repeating: "a", count: 64) + ".com") }
         #expect(throws: DNSParseError.self) { try DNSWire.encodeName("a..b") }
-        #expect(try DNSWire.encodeName(".") == [0])
+        let v1 = try DNSWire.encodeName(".")
+        #expect(v1 == [0])
     }
 
     @Test func parseCompressedReply() throws {
@@ -219,13 +220,17 @@ import Foundation
 
     @Test func rdataFormats() throws {
         let soa: [UInt8] = try DNSWire.encodeName("ns1.example.com") + DNSWire.encodeName("admin.example.com") + [0, 0, 0, 1, 0, 0, 0x0E, 0x10, 0, 0, 0x07, 0x08, 0, 0x12, 0x75, 0, 0, 0, 0x0E, 0x10]
-        #expect(try DNSWire.rdataText(type: 6, message: soa, start: 0, length: soa.count) == "ns1.example.com. admin.example.com. 1 3600 1800 1209600 3600")
+        let v2 = try DNSWire.rdataText(type: 6, message: soa, start: 0, length: soa.count)
+        #expect(v2 == "ns1.example.com. admin.example.com. 1 3600 1800 1209600 3600")
         let caa: [UInt8] = [0, 5] + Array("issue".utf8) + Array("letsencrypt.org".utf8)
-        #expect(try DNSWire.rdataText(type: 257, message: caa, start: 0, length: caa.count) == "0 issue \"letsencrypt.org\"")
+        let v3 = try DNSWire.rdataText(type: 257, message: caa, start: 0, length: caa.count)
+        #expect(v3 == "0 issue \"letsencrypt.org\"")
         let srv: [UInt8] = [0, 10, 0, 5, 0x14, 0x95] + (try DNSWire.encodeName("sip.example.com"))
-        #expect(try DNSWire.rdataText(type: 33, message: srv, start: 0, length: srv.count) == "10 5 5269 sip.example.com.")
+        let v4 = try DNSWire.rdataText(type: 33, message: srv, start: 0, length: srv.count)
+        #expect(v4 == "10 5 5269 sip.example.com.")
         let https: [UInt8] = [0, 1, 0, 0, 1, 0, 6, 2] + Array("h2".utf8) + [2] + Array("h3".utf8)
-        #expect(try DNSWire.rdataText(type: 65, message: https, start: 0, length: https.count) == "1 . alpn=h2,h3")
+        let v5 = try DNSWire.rdataText(type: 65, message: https, start: 0, length: https.count)
+        #expect(v5 == "1 . alpn=h2,h3")
         #expect(throws: DNSParseError.self) { try DNSWire.rdataText(type: 1, message: [1, 2, 3], start: 0, length: 3) }
     }
 
@@ -309,8 +314,10 @@ import Foundation
     }
 
     @Test func ports() throws {
-        #expect(try PortList.parse("22, 80,443 8000-8002") == [22, 80, 443, 8000, 8001, 8002])
-        #expect(try PortList.parse("80,80,79-81") == [80, 79, 81])
+        let v6 = try PortList.parse("22, 80,443 8000-8002")
+        #expect(v6 == [22, 80, 443, 8000, 8001, 8002])
+        let v7 = try PortList.parse("80,80,79-81")
+        #expect(v7 == [80, 79, 81])
         #expect(throws: NetError.self) { try PortList.parse("0") }
         #expect(throws: NetError.self) { try PortList.parse("90-80") }
         #expect(throws: NetError.self) { try PortList.parse("abc") }
