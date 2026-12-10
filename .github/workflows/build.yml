@@ -18,9 +18,11 @@ permissions:
   contents: write
   actions: write
 
+# Several threads push to main: a running build always finishes (so releases keep coming); only the newest
+# waiting push builds next, older waiting ones are skipped.
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   NEXUTILITY_CLEAN: ${{ github.event.inputs.clean || 'false' }}
