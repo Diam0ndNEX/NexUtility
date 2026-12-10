@@ -28,7 +28,7 @@ env:
 jobs:
   ipa:
     name: Device IPA
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -36,8 +36,8 @@ jobs:
         if: env.NEXUTILITY_CLEAN != 'true'
         uses: actions/cache/restore@v4
         with:
-          key: ipa-${{ runner.os }}-${{ hashFiles('VERSION') }}-${{ github.run_id }}
-          restore-keys: ipa-${{ runner.os }}-
+          key: ipa-x27-${{ hashFiles('VERSION') }}-${{ github.run_id }}
+          restore-keys: ipa-x27-
           path: |
             build/dd
             build/tools-bin
@@ -52,14 +52,14 @@ jobs:
         if: always() && github.ref == 'refs/heads/main'
         uses: actions/cache/save@v4
         with:
-          key: ipa-${{ runner.os }}-${{ hashFiles('VERSION') }}-${{ github.run_id }}
+          key: ipa-x27-${{ hashFiles('VERSION') }}-${{ github.run_id }}
           path: |
             build/dd
             build/tools-bin
 
   test:
     name: Tests (${{ matrix.device }})
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 35
     # The iPad run only takes screenshots for review; it never blocks a release.
     continue-on-error: ${{ matrix.device == 'ipad' }}
