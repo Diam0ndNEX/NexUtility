@@ -46,6 +46,15 @@ Reference implementation: `Packages/NexDocs/Sources/NexDocs/Tools/Hash/` (operat
 - No fun tools or mini games. No locking features (App Lock, Face ID locks). Skip what iOS already does well.
 - Commit messages say what changed for the user. Add a line to docs/CHANGELOG.md under the top entry.
 
+## CI and Mac runners
+
+Mac runners are scarce on this account, so: draft PRs don't build on push. Get a compile + unit test check of
+your branch on demand with
+`gh api -X POST repos/Diam0ndNEX/NexUtility/actions/workflows/build.yml/dispatches -f ref=<branch>`,
+or mark the PR ready for review (it then checks on every push). A newer run on the same branch cancels the
+older one. Batch your changes: one check per meaningful step, not per small commit. Only main builds the
+IPA, runs the iPhone + iPad UI tour and publishes.
+
 ## Local checks without a Mac
 
 CI is the compiler. Before pushing, at least check brace balance and read `git diff`. Failures show up in the
