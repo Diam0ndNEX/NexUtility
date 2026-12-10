@@ -72,7 +72,7 @@ public struct CodeGeometry {
     }
 
     public var symbolSize: CGSize {
-        matrix.height == 1 ? CGSize(width: matrix.width, height: barHeight) : CGSize(width: matrix.width, height: matrix.height)
+        matrix.height == 1 ? CGSize(width: Double(matrix.width), height: barHeight) : CGSize(width: Double(matrix.width), height: Double(matrix.height))
     }
 
     var hasEyes: Bool { style.symbology == .qr && matrix.width >= 21 }
@@ -203,7 +203,7 @@ public struct CodeGeometry {
     }
 
     /// Rounded rectangle with its own radius per corner (tl, tr, br, bl).
-    static func addRoundedRect(_ p: CGMutablePath, _ r: CGRect, _ radii: [Double]) {
+    static func addRoundedRect(_ p: CGMutablePath, _ r: CGRect, _ radii: [CGFloat]) {
         let tl = radii[0], tr = radii[1], br = radii[2], bl = radii[3]
         p.move(to: CGPoint(x: r.minX + tl, y: r.minY))
         p.addLine(to: CGPoint(x: r.maxX - tr, y: r.minY))

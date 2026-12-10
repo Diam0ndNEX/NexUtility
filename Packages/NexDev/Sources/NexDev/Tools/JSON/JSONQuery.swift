@@ -299,6 +299,8 @@ public enum SwiftCodableGenerator {
             t = "[\(items.isEmpty ? "String" : type(for: items, name: singular(name), ctx: ctx))]"
         case .object:
             t = makeStruct(nonNull, name: name, ctx: ctx)
+        case .null:
+            t = "String"
         }
         let mixed = nonNull.contains { kind($0) != kind(first) && !(kind($0) == "number" && kind(first) == "number") }
         if mixed { t = "String" } // differing types; fall back
