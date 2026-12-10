@@ -187,11 +187,11 @@ private struct MockSpeedBackend: SpeedBackend {
 
     @Test func offlineAndFailures() async throws {
         await withMocks(path: .offline) {
-            await #expect(throws: NetError.self) { try await SpeedTestEngine.run(options: SpeedTestOptions()) { _ in } }
+            await expectThrowsAsync(NetError.self) { _ = try await SpeedTestEngine.run(options: SpeedTestOptions()) { _ in } }
         }
         await withMocks(fail: true) {
             var o = SpeedTestOptions(); o.transferSecondsOverride = 1; o.upload = false
-            await #expect(throws: NetError.self) { try await SpeedTestEngine.run(options: o) { _ in } }
+            await expectThrowsAsync(NetError.self) { _ = try await SpeedTestEngine.run(options: o) { _ in } }
         }
     }
 }

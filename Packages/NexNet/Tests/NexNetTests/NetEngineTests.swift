@@ -51,8 +51,8 @@ import Foundation
     @Test func literalResolvesWithoutNetwork() async throws {
         let ips = try await HostResolver.resolve("127.0.0.1")
         #expect(ips == [IPAddress("127.0.0.1")!])
-        await #expect(throws: NetError.self) { try await HostResolver.resolve("::1", prefer: .v4) }
-        await #expect(throws: NetError.self) { try await HostResolver.resolve("   ") }
+        await expectThrowsAsync(NetError.self) { _ = try await HostResolver.resolve("::1", prefer: .v4) }
+        await expectThrowsAsync(NetError.self) { _ = try await HostResolver.resolve("   ") }
     }
 
     @Test func timeoutHelper() async throws {
@@ -193,8 +193,8 @@ import Foundation
         #expect(Array(q.prefix(4)) == [0x12, 0x34, 0x01, 0x20])
         #expect(q[12] == 7 && Array(q[13..<20]) == Array("example".utf8))
         #expect(Array(q.suffix(11)) == [0, 0, 41, 0x04, 0xD0, 0, 0, 0x80, 0, 0, 0])
-        #expect(throws: DNSParseError.self) { try DNSWire.encodeName(String(repeating: "a", count: 64) + ".com") }
-        #expect(throws: DNSParseError.self) { try DNSWire.encodeName("a..b") }
+        expectThrows(DNSParseError.self) { _ = try DNSWire.encodeName(String(repeating: "a", count: 64) + ".com") }
+        expectThrows(DNSParseError.self) { _ = try DNSWire.encodeName("a..b") }
         let v1 = try DNSWire.encodeName(".")
         #expect(v1 == [0])
     }
@@ -210,12 +210,12 @@ import Foundation
 
     @Test func malformedReplies() {
         let full = Self.sampleReply(id: 1)
-        #expect(throws: DNSParseError.self) { try DNSWire.parse(Array(full.prefix(40))) }
-        #expect(throws: DNSParseError.self) { try DNSWire.parse([1, 2, 3]) }
+        expectThrows(DNSParseError.self) { _ = try DNSWire.parse(Array(full.prefix(40))) }
+        expectThrows(DNSParseError.self) { _ = try DNSWire.parse([1, 2, 3]) }
         // Pointer loop.
         var loop: [UInt8] = [0, 1, 0x81, 0x80, 0, 1, 0, 0, 0, 0, 0, 0]
         loop += [0xC0, 12, 0, 1, 0, 1]
-        #expect(throws: DNSParseError.self) { try DNSWire.parse(loop) }
+        expectThrows(DNSParseError.self) { _ = try DNSWire.parse(loop) }
     }
 
     @Test func rdataFormats() throws {
@@ -231,7 +231,7 @@ import Foundation
         let https: [UInt8] = [0, 1, 0, 0, 1, 0, 6, 2] + Array("h2".utf8) + [2] + Array("h3".utf8)
         let v5 = try DNSWire.rdataText(type: 65, message: https, start: 0, length: https.count)
         #expect(v5 == "1 . alpn=h2,h3")
-        #expect(throws: DNSParseError.self) { try DNSWire.rdataText(type: 1, message: [1, 2, 3], start: 0, length: 3) }
+        expectThrows(DNSParseError.self) { _ = try DNSWire.rdataText(type: 1, message: [1, 2, 3], start: 0, length: 3) }
     }
 
     @Test func normalizeForReverse() {
@@ -318,10 +318,10 @@ import Foundation
         #expect(v6 == [22, 80, 443, 8000, 8001, 8002])
         let v7 = try PortList.parse("80,80,79-81")
         #expect(v7 == [80, 79, 81])
-        #expect(throws: NetError.self) { try PortList.parse("0") }
-        #expect(throws: NetError.self) { try PortList.parse("90-80") }
-        #expect(throws: NetError.self) { try PortList.parse("abc") }
-        #expect(throws: NetError.self) { try PortList.parse("") }
+        expectThrows(NetError.self) { _ = try PortList.parse("0") }
+        expectThrows(NetError.self) { _ = try PortList.parse("90-80") }
+        expectThrows(NetError.self) { _ = try PortList.parse("abc") }
+        expectThrows(NetError.self) { _ = try PortList.parse("") }
         #expect(PortList.top100.count == 100 && Set(PortList.top100).count == 100)
         #expect(Set(PortList.top1000).count == PortList.top1000.count && PortList.top1000.count > 1000)
         #expect(PortList.service(22) == "SSH")

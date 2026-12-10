@@ -32,7 +32,7 @@ import Network
         #expect(String(decoding: body, as: UTF8.self) == "hello, world")
         #expect(String(decoding: rest, as: UTF8.self) == "NEXT")
         var bad = ChunkedDecoder()
-        #expect(throws: NetError.self) { try bad.feed(Data("zz\r\n".utf8)) }
+        expectThrows(NetError.self) { _ = try bad.feed(Data("zz\r\n".utf8)) }
     }
 
     @Test func byteRanges() throws {
@@ -46,8 +46,8 @@ import Network
         #expect(v11 == 90...99)
         let v12 = try parseByteRange("bytes=50-500", size: 100)
         #expect(v12 == 50...99)
-        #expect(throws: NetError.self) { try parseByteRange("bytes=100-", size: 100) }
-        #expect(throws: NetError.self) { try parseByteRange("bytes=9-3", size: 100) }
+        expectThrows(NetError.self) { _ = try parseByteRange("bytes=100-", size: 100) }
+        expectThrows(NetError.self) { _ = try parseByteRange("bytes=9-3", size: 100) }
     }
 
     @Test func pathSafety() {
