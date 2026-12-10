@@ -136,7 +136,10 @@ public struct AudioOperation: ToolOperation {
         defer { for (u, s) in zip(urls, scoped) where s { u.stopAccessingSecurityScopedResource() } }
 
         var sources: [VideoComposer.Source] = []
-        for u in urls { sources.append(try await VideoComposer.load(u, audioTrack: options.audioTrack)) }
+        for u in urls {
+            let readable = try await MediaBridge.readable(u, workspace: context.workspace, audioOnly: true) { progress($0 * 0.15) }
+            sources.append(try await VideoComposer.load(readable, audioTrack: options.audioTrack))
+        }
         guard sources.contains(where: { $0.audio != nil }) else {
             throw MediaError("\(urls[0].lastPathComponent) has no sound.")
         }
@@ -209,7 +212,10 @@ public struct AudioOperation: ToolOperation {
         }
 
         let ext = fmt.fileExtension
-        let writeExt = fmt == .m4r ? "m4a" : ext       // AVAudioFile picks the file type from the extension
+        // AVAudioFile picks the file type from the extension; FFmpeg formats start as a 32-bit float WAV.
+        let writeExt = fmt == .m4r ? "m4a" : fmt.needsFFmpeg ? "wav" : ext
+        var writeSettings = options.output
+        if fmt.needsFFmpeg { writeSettings.format = .wav; writeSettings.bitDepth = .b32 }
         for (i, range) in ranges.enumerated() {
             try context.checkCancellation()
             let env = GainEnvelope(gain: gain, fadeIn: options.fadeIn, fadeOut: options.fadeOut, duration: range.duration)
@@ -217,12 +223,22 @@ public struct AudioOperation: ToolOperation {
             let lo = analysisShare + (1 - analysisShare) * Double(i) / Double(ranges.count)
             let span = (1 - analysisShare) / Double(ranges.count)
             let fullRange = ranges.count == 1 && range.start <= 0.001 && range.end >= total - 0.001
-            try renderer.write(to: temp, settings: options.output, range: fullRange ? nil : range, envelope: env) { progress(lo + $0 * span * 0.9) }
+            let renderShare = fmt.needsFFmpeg ? 0.45 : 0.9
+            try renderer.write(to: temp, settings: writeSettings, range: fullRange ? nil : range, envelope: env) { progress(lo + $0 * span * renderShare) }
             var final = temp
-            if fmt.supportsTags, !tags.isEmpty {
-                var t = tags
-                if ranges.count > 1 { t.track = String(i + 1); if !t.title.isEmpty { t.title += " (\(i + 1))" } }
-                final = try await AudioTagIO.write(t, to: temp, workspace: context.workspace) { _ in }
+            var pieceTags = tags
+            if ranges.count > 1 { pieceTags.track = String(i + 1); if !pieceTags.title.isEmpty { pieceTags.title += " (\(i + 1))" } }
+            if fmt.needsFFmpeg {
+                let encoded = context.workspace.appendingPathComponent(UUID().uuidString + "." + ext)
+                try await MediaBridge.encodeAudio(temp, to: encoded, format: fmt, settings: options.output, tags: pieceTags,
+                                                  duration: range.duration / max(options.speed, 0.01)) { progress(lo + span * (0.45 + $0 * 0.5)) }
+                try? FileManager.default.removeItem(at: temp)
+                final = encoded
+                if fmt == .mp3, pieceTags.artwork != nil {
+                    final = try await AudioTagIO.write(pieceTags, to: encoded, workspace: context.workspace) { _ in }
+                }
+            } else if fmt.supportsTags, !tags.isEmpty {
+                final = try await AudioTagIO.write(pieceTags, to: temp, workspace: context.workspace) { _ in }
             }
             if fmt == .m4r, fmt.fileExtension != final.pathExtension {
                 let renamed = context.workspace.appendingPathComponent(UUID().uuidString + ".m4r")

@@ -26,15 +26,36 @@ final class TrimPlayerModel {
     var fps: Double = 30
     var isPlaying = false
     var thumbnails: [CGImage] = []
+    /// MKV/WebM/AVI: converted for the player first.
+    var preparing = false
+    var prepareError: String?
     @ObservationIgnored private var observer: Any?
     @ObservationIgnored private var scoped = false
 
     func load(_ url: URL?) {
         if let old = self.url, scoped { old.stopAccessingSecurityScopedResource() }
         self.url = url
-        thumbnails = []; current = 0; duration = 0; isPlaying = false
+        thumbnails = []; current = 0; duration = 0; isPlaying = false; prepareError = nil
         guard let url else { player.replaceCurrentItem(with: nil); return }
         scoped = url.startAccessingSecurityScopedResource()
+        if MediaBridge.forceFFmpeg(url) {
+            self.url = nil
+            preparing = true
+            player.replaceCurrentItem(with: nil)
+            Task {
+                let dir = NexPaths.jobsTemp.appendingPathComponent("trim-\(UUID().uuidString)", isDirectory: true)
+                try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+                do {
+                    let readable = try await MediaBridge.readable(url, workspace: dir)
+                    preparing = false
+                    load(readable)
+                } catch {
+                    preparing = false
+                    prepareError = error.localizedDescription
+                }
+            }
+            return
+        }
         let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
         player.replaceCurrentItem(with: AVPlayerItem(asset: asset))
         if observer == nil {
@@ -96,6 +117,10 @@ struct VideoTrimView: View {
     var body: some View {
         ToolScreen(runTitle: "Save Video", canRun: player.url != nil && keptDuration > 0.05, run: { await run() }) {
             MediaInputSection(model: input, kind: .video, multiple: false, emptyHint: "Pick a video to trim.")
+            if player.preparing {
+                HStack { ProgressView(); Text("Preparing the video for editing…").foregroundStyle(.secondary) }
+            }
+            if let e = player.prepareError { ErrorText(e) }
             if player.url != nil { editor }
         } options: {
             Toggle("Fast and lossless", isOn: $options.copyStreams)

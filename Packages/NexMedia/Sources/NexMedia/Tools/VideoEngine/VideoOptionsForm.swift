@@ -32,6 +32,10 @@ struct VideoOptionsForm: View {
             .onChange(of: options.codec) { if options.codec.isProRes { options.container = .mov } }
             if options.codec.isProRes {
                 Text("ProRes is for editing: big files, MOV only.").font(.caption).foregroundStyle(.secondary)
+            } else if options.container == .webm {
+                Text("WebM always uses VP9 video and Opus sound (encoded on the CPU, slower than MP4).").font(.caption).foregroundStyle(.secondary)
+            } else if options.container == .mkv {
+                Text("MKV holds the same H.264 or HEVC video as MP4; some Apple apps can't open it.").font(.caption).foregroundStyle(.secondary)
             }
         }
         if sections.contains(.size), !options.codec.isProRes {

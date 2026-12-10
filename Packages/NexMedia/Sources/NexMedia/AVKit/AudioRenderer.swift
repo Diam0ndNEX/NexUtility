@@ -138,7 +138,7 @@ struct AudioRenderer {
             d[AVEncoderBitRateStrategyKey] = s.bitrateMode == .cbr ? AVAudioBitRateStrategy_Constant : AVAudioBitRateStrategy_LongTermAverage
         case .alac, .flac:
             d[AVEncoderBitDepthHintKey] = s.bitDepth == .b16 ? 16 : 24
-        case .wav, .caf:
+        case .wav, .caf, .mp3, .ogg, .opus:
             d[AVLinearPCMBitDepthKey] = s.bitDepth.rawValue
             d[AVLinearPCMIsFloatKey] = s.bitDepth == .b32
             d[AVLinearPCMIsBigEndianKey] = false

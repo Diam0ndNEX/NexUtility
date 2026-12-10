@@ -131,7 +131,10 @@ public struct VideoOperation: ToolOperation {
         defer { for (u, s) in zip(urls, scoped) where s { u.stopAccessingSecurityScopedResource() } }
 
         var sources: [VideoComposer.Source] = []
-        for u in urls { sources.append(try await VideoComposer.load(u)) }
+        for (i, u) in urls.enumerated() {
+            let readable = try await MediaBridge.readable(u, workspace: context.workspace) { progress((Double(i) + $0) / Double(urls.count) * 0.2) }
+            sources.append(try await VideoComposer.load(readable))
+        }
         guard sources.contains(where: { $0.video != nil }) else {
             throw MediaError("\(urls[0].lastPathComponent) has no video track. Use Audio Converter for sound files.")
         }
@@ -140,7 +143,16 @@ public struct VideoOperation: ToolOperation {
         let ext = options.container.fileExtension
         let suffix = options.merge ? "" : options.suffix
         let outName = options.merge ? "Joined \(Self.stamp()).\(ext)" : MediaFiles.fileName(for: urls[0], suffix: suffix, ext: ext)
-        let temp = context.workspace.appendingPathComponent(UUID().uuidString + "." + ext)
+        let ffmpegOut = options.container.needsFFmpeg
+        let temp = context.workspace.appendingPathComponent(UUID().uuidString + "." + (ffmpegOut ? "mov" : ext))
+        /// MKV/WebM: FFmpeg makes the final file from the MOV the Apple encoders wrote.
+        func finish(videoBitrate: Double, audioBitrate: Double, duration: Double, hasAudio: Bool) async throws -> URL {
+            guard ffmpegOut else { return try context.commit(temp, to: outputFolder, name: outName) }
+            let final = context.workspace.appendingPathComponent(UUID().uuidString + "." + ext)
+            try await MediaBridge.finishVideo(temp, to: final, container: options.container, videoBitrate: videoBitrate,
+                                              audioBitrate: audioBitrate, hasAudio: hasAudio, duration: duration, progress: progress)
+            return try context.commit(final, to: outputFolder, name: outName)
+        }
 
         // Lossless copy when nothing needs re-encoding.
         if options.copyStreams, canCopy(options, sources) {
@@ -151,11 +163,11 @@ public struct VideoOperation: ToolOperation {
                 track.preferredTransform = first.preferred
             }
             try await MediaExport.passthrough(media.composition, to: temp, fileType: options.container.fileType, progress: progress)
-            return try context.commit(temp, to: outputFolder, name: outName)
+            return try await finish(videoBitrate: 0, audioBitrate: 0, duration: media.duration, hasAudio: media.hasAudio)
         }
 
         let first = sources[0]
-        let toSDR = options.hdr == .toSDR || options.codec == .h264
+        let toSDR = options.hdr == .toSDR || options.codec == .h264 || options.container == .webm
         let fps = options.frameRate.value
         var resolution = options.resolution
         let duration = MediaTimeline.outputDuration(
@@ -192,13 +204,16 @@ public struct VideoOperation: ToolOperation {
                                               outputSize: { Self.outputSize($0, options: options, resolution: res) },
                                               frameRate: fps, toSDR: toSDR)
         let sourceRate = await Self.audioRate(sources)
-        var settings = TranscodeSettings(fileType: options.container.fileType, codec: options.codec, videoBitrate: videoBitrate,
+        let webm = options.container == .webm
+        let finalVideoBitrate = videoBitrate
+        if webm { videoBitrate = max(videoBitrate * 3, 4_000_000) }   // clean intermediate; VP9 gets the real bitrate
+        var settings = TranscodeSettings(fileType: options.container.fileType, codec: webm ? .hevc : options.codec, videoBitrate: videoBitrate,
                                          keepHDR: !toSDR, audioBitrate: audioBitrate, audioChannels: options.audioMono ? 1 : 2,
                                          audioSampleRate: AudioSettings.aacSampleRate(sourceRate))
         try await MediaTranscoder(media: media, settings: settings, outputURL: temp, progress: progress).run()
 
         // Target size: re-encode with a corrected bitrate when the encoder overshot (up to two more tries).
-        if options.sizeMode == .targetSize {
+        if options.sizeMode == .targetSize, !webm {
             let target = Double(options.targetMB * 1_000_000)
             for _ in 0..<2 {
                 let size = Double((try? temp.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
@@ -209,7 +224,7 @@ public struct VideoOperation: ToolOperation {
                 try await MediaTranscoder(media: media, settings: settings, outputURL: temp, progress: progress).run()
             }
         }
-        return try context.commit(temp, to: outputFolder, name: outName)
+        return try await finish(videoBitrate: finalVideoBitrate, audioBitrate: audioBitrate, duration: media.duration, hasAudio: media.hasAudio)
     }
 
     func canCopy(_ o: VideoOptions, _ sources: [VideoComposer.Source]) -> Bool {

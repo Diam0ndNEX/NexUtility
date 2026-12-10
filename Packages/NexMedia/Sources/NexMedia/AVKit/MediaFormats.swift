@@ -6,16 +6,19 @@ import AVFoundation
 
 /// Output container for video.
 public enum VideoContainer: String, CaseIterable, Codable, Sendable, Identifiable {
-    case mp4, mov, m4v
+    case mp4, mov, m4v, mkv, webm
     public var id: String { rawValue }
-    public var title: String { rawValue.uppercased() }
+    public var title: String { self == .webm ? "WebM (VP9)" : rawValue.uppercased() }
+    /// The file type AVFoundation writes (MKV and WebM are made from a MOV by FFmpeg).
     public var fileType: AVFileType {
         switch self {
         case .mp4: .mp4
-        case .mov: .mov
+        case .mov, .mkv, .webm: .mov
         case .m4v: .m4v
         }
     }
+    /// Written by FFmpeg at the end.
+    public var needsFFmpeg: Bool { self == .mkv || self == .webm }
     public var fileExtension: String { rawValue }
 }
 
@@ -189,7 +192,7 @@ public enum VideoSizeMode: String, CaseIterable, Codable, Sendable, Identifiable
 
 /// Audio formats NexUtility can write with Apple's encoders.
 public enum AudioFormat: String, CaseIterable, Codable, Sendable, Identifiable {
-    case m4a, alac, flac, wav, aiff, caf, m4r
+    case m4a, mp3, alac, flac, wav, aiff, caf, ogg, opus, m4r
     public var id: String { rawValue }
     public var title: String {
         switch self {
@@ -200,8 +203,13 @@ public enum AudioFormat: String, CaseIterable, Codable, Sendable, Identifiable {
         case .aiff: "AIFF"
         case .caf: "CAF (PCM)"
         case .m4r: "Ringtone (M4R)"
+        case .mp3: "MP3"
+        case .ogg: "OGG Vorbis"
+        case .opus: "Opus"
         }
     }
+    /// Encoded by FFmpeg from an intermediate WAV.
+    public var needsFFmpeg: Bool { self == .mp3 || self == .ogg || self == .opus }
     public var fileExtension: String {
         switch self {
         case .m4a, .alac: "m4a"
@@ -210,18 +218,21 @@ public enum AudioFormat: String, CaseIterable, Codable, Sendable, Identifiable {
         case .aiff: "aiff"
         case .caf: "caf"
         case .m4r: "m4r"
+        case .mp3: "mp3"
+        case .ogg: "ogg"
+        case .opus: "opus"
         }
     }
-    public var isLossy: Bool { self == .m4a || self == .m4r }
+    public var isLossy: Bool { self == .m4a || self == .m4r || needsFFmpeg }
     public var isLossless: Bool { !isLossy }
     /// Formats whose tags NexUtility writes (MP4 atoms or FLAC Vorbis comments).
-    public var supportsTags: Bool { self == .m4a || self == .alac || self == .m4r || self == .flac }
+    public var supportsTags: Bool { self == .m4a || self == .alac || self == .m4r || self == .flac || needsFFmpeg }
     var formatID: AudioFormatID {
         switch self {
         case .m4a, .m4r: kAudioFormatMPEG4AAC
         case .alac: kAudioFormatAppleLossless
         case .flac: kAudioFormatFLAC
-        case .wav, .aiff, .caf: kAudioFormatLinearPCM
+        case .wav, .aiff, .caf, .mp3, .ogg, .opus: kAudioFormatLinearPCM
         }
     }
 }

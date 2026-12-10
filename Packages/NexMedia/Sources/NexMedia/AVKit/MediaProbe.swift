@@ -31,6 +31,8 @@ public struct MediaInfo: Sendable, Equatable {
     public let videoCodec: String?
     public let isHDR: Bool
     public let audioTracks: [AudioTrackInfo]
+    /// True when only FFmpeg can read the file (MKV, WebM, OGG...): it is converted for Apple's frameworks first.
+    public var needsFFmpeg = false
     /// True when the first audio track is AAC (can be copied into M4A without re-encoding).
     public var firstAudioIsAAC: Bool { audioTracks.first?.codec == "AAC" }
 
@@ -55,13 +57,12 @@ public enum MediaProbe {
     /// Reads duration, size, codecs and tracks. Throws a readable error for files AVFoundation can't open.
     public static func probe(_ url: URL) async throws -> MediaInfo {
         let asset = AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
-        let playable: Bool
-        do {
-            playable = try await asset.load(.isReadable)
-        } catch {
+        let playable = (try? await asset.load(.isReadable)) ?? false
+        let hasTracks = playable ? !((try? await asset.load(.tracks)) ?? []).isEmpty : false
+        guard playable, hasTracks, !MediaBridge.forceFFmpeg(url) else {
+            if let info = MediaFFmpeg.probe(url) { return info }
             throw unsupported(url)
         }
-        guard playable else { throw unsupported(url) }
         let duration = try await asset.load(.duration).seconds
         let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize).map(Int64.init) ?? 0
 
@@ -96,10 +97,7 @@ public enum MediaProbe {
 
     static func unsupported(_ url: URL) -> Error {
         let ext = url.pathExtension.lowercased()
-        let hint = ["mkv", "webm", "avi", "wmv", "flv", "ogg", "ogv", "opus", "wma"].contains(ext)
-            ? " iOS can't read .\(ext) files without extra codecs."
-            : ""
-        return MediaError("\(url.lastPathComponent) can't be opened as audio or video.\(hint)")
+        return MediaError("\(url.lastPathComponent) can't be opened as audio or video\(ext.isEmpty ? "" : " (.\(ext))"). It may be damaged.")
     }
 
     /// Four-character codec code to a readable name.

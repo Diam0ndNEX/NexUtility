@@ -236,3 +236,74 @@ import NexCore
         await #expect(throws: MediaError.self) { _ = try await run([quiet], o) }
     }
 }
+
+/// Formats only FFmpeg handles: WebM/MKV in and out, MP3/OGG/Opus out.
+@Suite(.serialized) struct FFmpegBridgeTests {
+    let dir: URL
+    let clip: URL
+
+    init() throws {
+        dir = FileManager.default.temporaryDirectory.appendingPathComponent("nexmedia-ff-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        clip = dir.appendingPathComponent("clip.mov")
+        try SampleMedia.makeVideo(at: clip, seconds: 2)
+    }
+
+    func context() throws -> JobContext {
+        let ws = dir.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: ws, withIntermediateDirectories: true)
+        return JobContext(workspace: ws) { _ in }
+    }
+
+    @Test func webmRoundTrip() async throws {
+        var o = VideoOptions()
+        o.container = .webm; o.quality = 0.4
+        let webm = try #require(try await VideoOperation(inputs: [clip], toolID: "media.video-convert", outputFolder: dir)
+            .run(options: o, context: try context()).outputs.first)
+        #expect(webm.pathExtension == "webm")
+        let info = try await MediaProbe.probe(webm)
+        #expect(info.needsFFmpeg && info.videoCodec == "VP9" && info.audioTracks.first?.codec == "Opus")
+        #expect(abs(info.duration - 2) < 0.15)
+
+        // And back: WebM in, MP4 out (the bridge converts it for AVFoundation first).
+        var back = VideoOptions()
+        back.codec = .h264; back.container = .mp4
+        let mp4 = try #require(try await VideoOperation(inputs: [webm], toolID: "media.video-convert", outputFolder: dir)
+            .run(options: back, context: try context()).outputs.first)
+        let mp4Info = try await MediaProbe.probe(mp4)
+        #expect(!mp4Info.needsFFmpeg && mp4Info.displaySize == CGSize(width: 320, height: 180))
+        #expect(abs(mp4Info.duration - 2) < 0.15)
+    }
+
+    @Test func mkvIsAStreamCopy() async throws {
+        var o = VideoOptions()
+        o.container = .mkv; o.copyStreams = true
+        let mkv = try #require(try await VideoOperation(inputs: [clip], toolID: "media.video-trim", outputFolder: dir)
+            .run(options: o, context: try context()).outputs.first)
+        let info = try await MediaProbe.probe(mkv)
+        #expect(mkv.pathExtension == "mkv" && info.videoCodec == "H.264")
+    }
+
+    @Test(arguments: [AudioFormat.mp3, .ogg, .opus])
+    func lossyFFmpegFormats(_ format: AudioFormat) async throws {
+        let wav = dir.appendingPathComponent("tone.wav")
+        try SampleMedia.makeAudio(at: wav, seconds: 3)
+        var o = AudioOptions()
+        o.output.format = format; o.output.bitrate = 128; o.keepTags = false
+        o.tags.title = "Tone"; o.tags.artist = "Nex"
+        let out = try #require(try await AudioOperation(inputs: [wav], toolID: "media.audio-convert", artwork: Data([0xFF, 0xD8, 0xFF, 0xD9]), outputFolder: dir)
+            .run(options: o, context: try context()).outputs.first)
+        #expect(out.pathExtension == format.fileExtension)
+        let info = try await MediaProbe.probe(out)
+        #expect(abs(info.duration - 3) < 0.1, "\(format) \(info.duration)")
+        if format == .mp3 {
+            let tags = try ID3Tags.read(out)
+            #expect(tags.title == "Tone" && tags.artist == "Nex" && tags.artwork != nil)
+        }
+        // Opus/OGG files come back in through the bridge.
+        var again = AudioOptions(); again.output.format = .wav
+        let wavBack = try #require(try await AudioOperation(inputs: [out], toolID: "media.audio-convert", outputFolder: dir)
+            .run(options: again, context: try context()).outputs.first)
+        #expect(abs(try await AVURLAsset(url: wavBack).load(.duration).seconds - 3) < 0.15)
+    }
+}

@@ -40,6 +40,9 @@ struct AudioFormatForm: View {
         case .wav: "Uncompressed. Big files, opens in every editor."
         case .aiff: "Uncompressed, Apple's classic format."
         case .caf: "Uncompressed Core Audio file, no size limit."
+        case .mp3: "MP3 plays on everything. VBR gives the best quality for the size."
+        case .ogg: "OGG Vorbis: open format, common in games and Linux apps."
+        case .opus: "Opus: the best quality at low bitrates; great for speech (48 kbps is plenty)."
         case .m4r: "Ringtone for iPhone (at most 40 seconds). Add it with Files › Share › Use as Ringtone, or GarageBand."
         }
     }

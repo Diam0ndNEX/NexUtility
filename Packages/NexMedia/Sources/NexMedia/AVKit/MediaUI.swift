@@ -79,10 +79,11 @@ struct PickedMovie: Transferable {
 enum MediaKind {
     case video, audio, any
     var types: [UTType] {
+        let extra = MediaBridge.ffmpegOnly.compactMap { UTType(filenameExtension: $0) }
         switch self {
-        case .video: [.movie, .video, .mpeg4Movie, .quickTimeMovie]
-        case .audio: [.audio, .movie, .video]           // video files too: their sound
-        case .any: [.audiovisualContent]
+        case .video: return [.movie, .video, .mpeg4Movie, .quickTimeMovie] + extra
+        case .audio: return [.audio, .movie, .video] + extra          // video files too: their sound
+        case .any: return [.audiovisualContent] + extra
         }
     }
 }
