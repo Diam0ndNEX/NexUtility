@@ -31,10 +31,10 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Restore caches
         if: env.NEXUTILITY_CLEAN != 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           key: ipa-x27-${{ hashFiles('VERSION') }}-${{ github.run_id }}
           restore-keys: ipa-x27-
@@ -43,14 +43,14 @@ jobs:
             build/tools-bin
       - name: Build
         run: bash tools/ci/build_ipa.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: ipas
           path: "*.ipa"
           retention-days: 7
       - name: Save caches
         if: always() && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           key: ipa-x27-${{ hashFiles('VERSION') }}-${{ github.run_id }}
           path: |
@@ -68,10 +68,10 @@ jobs:
       matrix:
         device: [iphone, ipad]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Restore caches
         if: env.NEXUTILITY_CLEAN != 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           key: sim-${{ matrix.device }}-${{ github.run_id }}
           restore-keys: sim-${{ matrix.device }}-
@@ -80,13 +80,13 @@ jobs:
             build/tools-bin
       - name: Test
         run: bash tools/ci/test.sh ${{ matrix.device }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: screenshots-${{ matrix.device }}
           path: build/shots
           retention-days: 14
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: failure()
         with:
           name: test-log-${{ matrix.device }}
@@ -94,7 +94,7 @@ jobs:
           retention-days: 7
       - name: Save caches
         if: always() && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           key: sim-${{ matrix.device }}-${{ github.run_id }}
           path: |
@@ -108,11 +108,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 50
           fetch-tags: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           name: ipas
       - name: Publish

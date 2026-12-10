@@ -16,7 +16,7 @@ final class UITour: XCTestCase {
         app.launchArguments = ["-NexDemoData", "YES", "-appearance", appearance] + args
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20))
-        sleep(2)
+        sleep(1)
         return app
     }
 
