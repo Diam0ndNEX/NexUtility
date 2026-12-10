@@ -12,3 +12,8 @@
 - History groups by Today / Yesterday / weekday. Capability Check starts with a summary of what matters.
 - Shared hooks: Shortcuts (App Intents package per group + Open Tool action), background jobs (Live Activity
   progress for long jobs), 120 Hz on iPhone, Picture-in-Picture background mode, UI tour of every tool.
+- Documents: PDF Workbench (page grid: reorder, rotate, delete, duplicate, blank pages, extract), Merge (bookmarks,
+  scanner interleave), Split (every N, ranges, bookmarks, file size, single pages), Extract Pages (PDF or images),
+  Rotate, Compress (levels, custom DPI, target size; text never rasterized), Searchable PDF (OCR to PDF, text,
+  Markdown, tables as CSV), Images to PDF, Info and Metadata, Password, Page Numbers and Watermark, N-up, Crop
+  Margins, Flatten, Batch Rename (rule stack, preview, undo). Presets, batch over folders, Shortcuts actions.

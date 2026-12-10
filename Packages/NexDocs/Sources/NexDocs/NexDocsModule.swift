@@ -9,6 +9,21 @@ public enum NexDocsModule: ToolModule {
 
     @MainActor public static var tools: [ToolDescriptor] {
         [
+            WorkbenchTool.descriptor,
+            MergeTool.descriptor,
+            SplitTool.descriptor,
+            ExtractTool.descriptor,
+            RotateTool.descriptor,
+            CompressTool.descriptor,
+            OCRTool.descriptor,
+            ImagesToPDFTool.descriptor,
+            InfoTool.descriptor,
+            PasswordTool.descriptor,
+            StampTool.descriptor,
+            NUpTool.descriptor,
+            CropTool.descriptor,
+            FlattenTool.descriptor,
+            BatchRenameTool.descriptor,
             HashTool.descriptor,
         ]
     }
