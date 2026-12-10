@@ -1,0 +1,78 @@
+{
+  "name": "NexUtility",
+  "identifier": "com.nexutility.source",
+  "subtitle": "Every utility in one app",
+  "description": "Builds of NexUtility for iPhone and iPad, updated automatically after every change.",
+  "sourceURL": "https://raw.githubusercontent.com/Diam0ndNEX/NexUtility/source/source.json",
+  "iconURL": "https://raw.githubusercontent.com/Diam0ndNEX/NexUtility/source/icon.png",
+  "website": "https://github.com/Diam0ndNEX/NexUtility",
+  "tintColor": "#22D3EE",
+  "featuredApps": [
+    "com.nexutility.app"
+  ],
+  "apps": [
+    {
+      "name": "NexUtility",
+      "bundleIdentifier": "com.nexutility.app",
+      "developerName": "Diam0ndNEX",
+      "subtitle": "Every utility in one app",
+      "localizedDescription": "Documents, archives, media, network, developer, everyday and device tools in one app for iPhone and iPad. Everything runs on the device.",
+      "iconURL": "https://raw.githubusercontent.com/Diam0ndNEX/NexUtility/source/icon.png",
+      "tintColor": "#22D3EE",
+      "category": "utilities",
+      "version": "0.1.5",
+      "versionDate": "2026-12-10T17:49:37Z",
+      "versionDescription": "- App shell for iPhone and iPad: Home (search, quick actions, favorites, recents, activity, categories), Tools\n  (categories › tools › tool, three columns on iPad), Files, History, Settings and Search.\n- Settings: appearance (Dark default, Light, Follow System), accent colours, units, haptics, storage, about.\n- Inbox for shared files, Open In, Paste and Import. Share extension and Home Screen widget.\n- Capability Check: shows which capabilities survived signing, with a report to copy.\n- First tool: Hash and Checksum (MD5, SHA-1, SHA-256/384/512, CRC32, compare).\n- CI: fix test script on bash 3.2, pick iPhone 17/18/19 Pro Max, screenshots in the log, newer actions\n- CI: run on the Xcode 27 runner image (iOS 27 SDK)\n- CI: runner probe (temporary)\n- CI: use macos-latest runners\n- Foundation: app shell, packages, job engine, capability check, CI, Flarestore source\n- Initial commit",
+      "downloadURL": "https://github.com/Diam0ndNEX/NexUtility/releases/download/v0.1.5/NexUtility.ipa",
+      "size": 1853656,
+      "versions": [
+        {
+          "version": "0.1.5",
+          "buildVersion": "5",
+          "date": "2026-12-10T17:49:37Z",
+          "localizedDescription": "- App shell for iPhone and iPad: Home (search, quick actions, favorites, recents, activity, categories), Tools\n  (categories › tools › tool, three columns on iPad), Files, History, Settings and Search.\n- Settings: appearance (Dark default, Light, Follow System), accent colours, units, haptics, storage, about.\n- Inbox for shared files, Open In, Paste and Import. Share extension and Home Screen widget.\n- Capability Check: shows which capabilities survived signing, with a report to copy.\n- First tool: Hash and Checksum (MD5, SHA-1, SHA-256/384/512, CRC32, compare).\n- CI: fix test script on bash 3.2, pick iPhone 17/18/19 Pro Max, screenshots in the log, newer actions\n- CI: run on the Xcode 27 runner image (iOS 27 SDK)\n- CI: runner probe (temporary)\n- CI: use macos-latest runners\n- Foundation: app shell, packages, job engine, capability check, CI, Flarestore source\n- Initial commit",
+          "downloadURL": "https://github.com/Diam0ndNEX/NexUtility/releases/download/v0.1.5/NexUtility.ipa",
+          "size": 1853656,
+          "minOSVersion": "27.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      },
+      "screenshots": []
+    },
+    {
+      "name": "NexUtility Check",
+      "bundleIdentifier": "com.nexutility.check",
+      "developerName": "Diam0ndNEX",
+      "subtitle": "Capability check for signing",
+      "localizedDescription": "Test build that asks for every capability (App Group, iCloud, Wi-Fi info, multicast, NFC). Install it next to NexUtility, open Settings › Capability Check, run all tests and send the report.",
+      "iconURL": "https://raw.githubusercontent.com/Diam0ndNEX/NexUtility/source/icon.png",
+      "tintColor": "#22D3EE",
+      "category": "utilities",
+      "version": "0.1.5",
+      "versionDate": "2026-12-10T17:49:37Z",
+      "versionDescription": "- App shell for iPhone and iPad: Home (search, quick actions, favorites, recents, activity, categories), Tools\n  (categories › tools › tool, three columns on iPad), Files, History, Settings and Search.\n- Settings: appearance (Dark default, Light, Follow System), accent colours, units, haptics, storage, about.\n- Inbox for shared files, Open In, Paste and Import. Share extension and Home Screen widget.\n- Capability Check: shows which capabilities survived signing, with a report to copy.\n- First tool: Hash and Checksum (MD5, SHA-1, SHA-256/384/512, CRC32, compare).\n- CI: fix test script on bash 3.2, pick iPhone 17/18/19 Pro Max, screenshots in the log, newer actions\n- CI: run on the Xcode 27 runner image (iOS 27 SDK)\n- CI: runner probe (temporary)\n- CI: use macos-latest runners\n- Foundation: app shell, packages, job engine, capability check, CI, Flarestore source\n- Initial commit",
+      "downloadURL": "https://github.com/Diam0ndNEX/NexUtility/releases/download/v0.1.5/NexUtility-Check.ipa",
+      "size": 1853599,
+      "versions": [
+        {
+          "version": "0.1.5",
+          "buildVersion": "5",
+          "date": "2026-12-10T17:49:37Z",
+          "localizedDescription": "- App shell for iPhone and iPad: Home (search, quick actions, favorites, recents, activity, categories), Tools\n  (categories › tools › tool, three columns on iPad), Files, History, Settings and Search.\n- Settings: appearance (Dark default, Light, Follow System), accent colours, units, haptics, storage, about.\n- Inbox for shared files, Open In, Paste and Import. Share extension and Home Screen widget.\n- Capability Check: shows which capabilities survived signing, with a report to copy.\n- First tool: Hash and Checksum (MD5, SHA-1, SHA-256/384/512, CRC32, compare).\n- CI: fix test script on bash 3.2, pick iPhone 17/18/19 Pro Max, screenshots in the log, newer actions\n- CI: run on the Xcode 27 runner image (iOS 27 SDK)\n- CI: runner probe (temporary)\n- CI: use macos-latest runners\n- Foundation: app shell, packages, job engine, capability check, CI, Flarestore source\n- Initial commit",
+          "downloadURL": "https://github.com/Diam0ndNEX/NexUtility/releases/download/v0.1.5/NexUtility-Check.ipa",
+          "size": 1853599,
+          "minOSVersion": "27.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      },
+      "screenshots": []
+    }
+  ],
+  "news": []
+}
