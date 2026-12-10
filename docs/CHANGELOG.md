@@ -12,3 +12,8 @@
 - History groups by Today / Yesterday / weekday. Capability Check starts with a summary of what matters.
 - Shared hooks: Shortcuts (App Intents package per group + Open Tool action), background jobs (Live Activity
   progress for long jobs), 120 Hz on iPhone, Picture-in-Picture background mode, UI tour of every tool.
+- Archives & Files: extract zip, rar/rar5, 7z, tar, gz, bz2, xz, zst, lz4, iso, cab and more (passwords,
+  multi-part sets, zip-bomb and path guards); create zip (AES-256), 7z (AES, hidden names, volumes), tar.*,
+  iso with presets; Archive Viewer, Test, Convert, Split and Join, Repair Zip, Batch Rename, Duplicate and
+  Large File Finders, Storage Stats. Files tab: iCloud Drive/Files places, archives open as folders,
+  compress/extract from the menu, multi-select, Recents, saved sort, Inbox auto-extract. Shortcuts actions.

@@ -1,0 +1,4 @@
+module CUnrar {
+    header "nex_unrar.h"
+    export *
+}
