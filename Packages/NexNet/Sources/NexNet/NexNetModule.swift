@@ -10,6 +10,22 @@ public enum NexNetModule: ToolModule {
     @MainActor public static var tools: [ToolDescriptor] {
         [
             PingTool.descriptor,
+            TracerouteTool.descriptor,
+            DNSLookupTool.descriptor,
+            DNSBenchmarkTool.descriptor,
+            WhoisTool.descriptor,
+            PortScannerTool.descriptor,
+            PortCheckTool.descriptor,
+            LANScannerTool.descriptor,
+            WakeOnLANTool.descriptor,
+            SpeedTestTool.descriptor,
+            DownloadTimeTool.descriptor,
+            HealthCheckTool.descriptor,
+            IPInfoTool.descriptor,
+            IPv6TestTool.descriptor,
+            WebsiteTestTool.descriptor,
+            WiFiTransferTool.descriptor,
+            DataUsageTool.descriptor,
         ]
     }
 }
