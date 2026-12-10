@@ -7,7 +7,8 @@ import Testing
 
     @Test func hexParsing() {
         #expect(RGBColor(hex: "#f00")?.hex == "#FF0000")
-        #expect(RGBColor(hex: "22D3EE")?.rgb255 == (34, 211, 238))
+        let rgb = RGBColor(hex: "22D3EE")?.rgb255
+        #expect(rgb?.0 == 34 && rgb?.1 == 211 && rgb?.2 == 238)
         #expect(RGBColor(hex: "#11223380")?.hex == "#11223380")
         #expect(RGBColor(hex: "#12345") == nil)
     }
