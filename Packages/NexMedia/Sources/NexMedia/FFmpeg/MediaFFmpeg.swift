@@ -11,7 +11,7 @@ enum MediaFFmpeg {
         let box = SessionBox()
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
-                let session = FFmpegKit.execute(withArgumentsAsync: args, withCompleteCallback: { session in
+                _ = FFmpegKit.execute(withArgumentsAsync: args, withCompleteCallback: { session in
                     guard let session else { cont.resume(throwing: MediaError("FFmpeg didn't start.")); return }
                     let rc = session.getReturnCode()
                     if ReturnCode.isSuccess(rc) {
@@ -23,15 +23,18 @@ enum MediaFFmpeg {
                         cont.resume(throwing: MediaError(Self.explain(session.getOutput() ?? "")))
                     }
                 }, withLogCallback: nil, withStatisticsCallback: { stats in
-                    guard let stats, duration > 0 else { return }
+                    guard let stats else { return }
+                    box.id = stats.getSessionId()
+                    guard duration > 0 else { return }
                     progress(min(max(stats.getTime() / 1000 / duration, 0), 0.999))
                 })
-                box.id = session?.getSessionId()
-                if box.cancelled, let id = box.id { FFmpegKit.cancel(id) }
+                if box.cancelled { FFmpegKit.cancel() }
             }
         } onCancel: {
             box.cancelled = true
-            if let id = box.id { FFmpegKit.cancel(id) }
+            // The session id arrives with the first statistics; before that, stop every FFmpeg run
+            // (media jobs run one at a time).
+            if let id = box.id { FFmpegKit.cancel(id) } else { FFmpegKit.cancel() }
         }
     }
 
