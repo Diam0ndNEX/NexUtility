@@ -8,8 +8,19 @@ public enum NexArchiveModule: ToolModule {
     public static let category = ToolCategory.archives
 
     @MainActor public static var tools: [ToolDescriptor] {
-        [
-            // Add tools here, e.g. ExampleTool.descriptor,
+        InboxAutoExtract.start()
+        return [
+            ExtractTool.descriptor,
+            CreateTool.descriptor,
+            ViewerTool.descriptor,
+            TestTool.descriptor,
+            ConvertTool.descriptor,
+            SplitJoinTool.descriptor,
+            RepairTool.descriptor,
+            BatchRenameTool.descriptor,
+            DuplicatesTool.descriptor,
+            LargeFilesTool.descriptor,
+            StorageTool.descriptor,
         ]
     }
 }

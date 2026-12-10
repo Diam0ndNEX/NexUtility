@@ -14,7 +14,6 @@ import NexUI
 /// "Copy Report" gives one text block to paste back to Claude.
 struct CapabilityCheckView: View {
     @State private var probe = CapabilityProbe()
-    @State private var pickingFolder = false
 
     var body: some View {
         List {
@@ -38,7 +37,9 @@ struct CapabilityCheckView: View {
                     Section(section.rawValue) {
                         ForEach(rows) { r in CapabilityRow(result: r) }
                         if section == .iCloud {
-                            Button("Test an iCloud Drive Folder…") { pickingFolder = true }
+                            Button("Test an iCloud Drive Folder…") {
+                                FolderPicker.present { probe.testFolder($0) }
+                            }
                         }
                     }
                 }
@@ -46,9 +47,6 @@ struct CapabilityCheckView: View {
         }
         .navigationTitle("Capability Check")
         .onAppear { probe.runInstant() }
-        .fileImporter(isPresented: $pickingFolder, allowedContentTypes: [.folder]) { result in
-            if case .success(let url) = result { probe.testFolder(url) }
-        }
     }
 }
 
@@ -344,7 +342,8 @@ final class CapabilityProbe: NSObject {
 
     private func nfc() async {
         guard NFCNDEFReaderSession.readingAvailable else {
-            add(.hardware, "NFC reading", .fail, "readingAvailable = false"); return
+            let pad = UIDevice.current.userInterfaceIdiom == .pad
+            add(.hardware, "NFC reading", pad ? .info : .fail, pad ? "iPad has no NFC reader (iPhone only)" : "readingAvailable = false"); return
         }
         let result: String = await withCheckedContinuation { cont in
             nfcContinuation = cont

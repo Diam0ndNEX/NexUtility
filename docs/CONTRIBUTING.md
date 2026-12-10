@@ -30,7 +30,8 @@ Reference implementation: `Packages/NexDocs/Sources/NexDocs/Tools/Hash/` (operat
 - **Background jobs:** `JobRunner.shared.run(op, options:, title:, background: true) { ... }` keeps a long job
   running off-screen with a system Live Activity (BGContinuedProcessingTask), falling back to a short grace
   period. Report progress often: iOS stops tasks that show no progress.
-- **Screenshots:** the UI tour visits every registered tool automatically (screenshot `tool-<id>`). Read
+- **Screenshots:** the UI tour (App/Sources/Shell/TourCamera.swift, run by tools/ci/test.sh) visits every
+  registered tool automatically, about 1.6 s each, and renders screenshot `tool-<id>`. Read
   `DemoMode.isActive` (launch argument `-NexDemoData YES`) to preload sample input so the screenshot shows
   real content. Write demo files only inside the app's own folders.
 - **Info.plist:** permission texts, `UIBackgroundModes` (audio, processing), 120 Hz

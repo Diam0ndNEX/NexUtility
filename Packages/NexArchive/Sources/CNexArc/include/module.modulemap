@@ -1,0 +1,4 @@
+module CNexArc {
+    header "nexarc.h"
+    export *
+}

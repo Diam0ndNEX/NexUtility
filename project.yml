@@ -194,18 +194,6 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.nexutility.app.tests
         GENERATE_INFOPLIST_FILE: YES
 
-  NexUtilityUITests:
-    type: bundle.ui-testing
-    platform: iOS
-    sources: [UITests]
-    dependencies:
-      - target: NexUtility
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.nexutility.app.uitests
-        TEST_TARGET_NAME: NexUtility
-        GENERATE_INFOPLIST_FILE: YES
-
 schemes:
   NexUtility:
     build:
@@ -216,4 +204,3 @@ schemes:
       gatherCoverageData: false
       targets:
         - NexUtilityTests
-        - NexUtilityUITests
