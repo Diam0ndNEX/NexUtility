@@ -56,18 +56,18 @@ enum SplitRuleOption: String, AppEnum {
     ]
 }
 
-enum CompressLevelOption: String, AppEnum {
+public enum CompressLevelOption: String, AppEnum {
     case light, balanced, strong
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Compression Level"
-    static let caseDisplayRepresentations: [CompressLevelOption: DisplayRepresentation] = [
+    public static let typeDisplayRepresentation: TypeDisplayRepresentation = "Compression Level"
+    public static let caseDisplayRepresentations: [CompressLevelOption: DisplayRepresentation] = [
         .light: "Light", .balanced: "Balanced", .strong: "Strong",
     ]
 }
 
-enum PaperOption: String, AppEnum {
+public enum PaperOption: String, AppEnum {
     case a4, letter, legal, a5, a3, fitImage
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Page Size"
-    static let caseDisplayRepresentations: [PaperOption: DisplayRepresentation] = [
+    public static let typeDisplayRepresentation: TypeDisplayRepresentation = "Page Size"
+    public static let caseDisplayRepresentations: [PaperOption: DisplayRepresentation] = [
         .a4: "A4", .letter: "US Letter", .legal: "US Legal", .a5: "A5", .a3: "A3", .fitImage: "Fit to Image",
     ]
 }
@@ -83,9 +83,11 @@ enum RotationOption: String, AppEnum {
 
 // MARK: - Intents
 
-struct MergePDFsIntent: AppIntent {
-    static let title: LocalizedStringResource = "Merge PDFs"
-    static let description = IntentDescription("Combines PDFs and images into one PDF, in the order given.")
+public struct MergePDFsIntent: AppIntent {
+    public init() {}
+
+    public static let title: LocalizedStringResource = "Merge PDFs"
+    public static let description = IntentDescription("Combines PDFs and images into one PDF, in the order given.")
 
     @Parameter(title: "Files", supportedContentTypes: [.pdf, .image])
     var files: [IntentFile]
@@ -93,9 +95,9 @@ struct MergePDFsIntent: AppIntent {
     @Parameter(title: "Bookmark per File", default: true)
     var bookmarks: Bool
 
-    static var parameterSummary: some ParameterSummary { Summary("Merge \(\.$files)") { \.$bookmarks } }
+    public static var parameterSummary: some ParameterSummary { Summary("Merge \(\.$files)") { \.$bookmarks } }
 
-    func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
+    public func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
         let result = try await IntentRunner.run(files) { urls, ctx in
             var o = MergeOperation.Options()
             o.bookmarkPerFile = bookmarks
@@ -180,9 +182,11 @@ struct ExtractPagesIntent: AppIntent {
     }
 }
 
-struct CompressPDFIntent: AppIntent {
-    static let title: LocalizedStringResource = "Compress PDF"
-    static let description = IntentDescription("Makes PDFs smaller while keeping their text.")
+public struct CompressPDFIntent: AppIntent {
+    public init() {}
+
+    public static let title: LocalizedStringResource = "Compress PDF"
+    public static let description = IntentDescription("Makes PDFs smaller while keeping their text.")
 
     @Parameter(title: "PDFs", supportedContentTypes: [.pdf])
     var files: [IntentFile]
@@ -193,9 +197,9 @@ struct CompressPDFIntent: AppIntent {
     @Parameter(title: "Target Size (MB)", description: "0 = no target", default: 0)
     var targetMB: Double
 
-    static var parameterSummary: some ParameterSummary { Summary("Compress \(\.$files) \(\.$level)") { \.$targetMB } }
+    public static var parameterSummary: some ParameterSummary { Summary("Compress \(\.$files) \(\.$level)") { \.$targetMB } }
 
-    func perform() async throws -> some IntentResult & ReturnsValue<[IntentFile]> {
+    public func perform() async throws -> some IntentResult & ReturnsValue<[IntentFile]> {
         let result = try await IntentRunner.run(files) { urls, ctx in
             var o = CompressOperation.Options()
             o.level = CompressOperation.Level(rawValue: level.rawValue) ?? .balanced
@@ -207,9 +211,11 @@ struct CompressPDFIntent: AppIntent {
     }
 }
 
-struct ImagesToPDFIntent: AppIntent {
-    static let title: LocalizedStringResource = "Make PDF from Images"
-    static let description = IntentDescription("Turns photos and images into one PDF.")
+public struct ImagesToPDFIntent: AppIntent {
+    public init() {}
+
+    public static let title: LocalizedStringResource = "Make PDF from Images"
+    public static let description = IntentDescription("Turns photos and images into one PDF.")
 
     @Parameter(title: "Images", supportedContentTypes: [.image])
     var images: [IntentFile]
@@ -223,7 +229,7 @@ struct ImagesToPDFIntent: AppIntent {
     @Parameter(title: "Margin (mm)", default: 10)
     var marginMM: Double
 
-    static var parameterSummary: some ParameterSummary {
+    public static var parameterSummary: some ParameterSummary {
         Summary("Make a PDF from \(\.$images)") {
             \.$pageSize
             \.$perPage
@@ -231,7 +237,7 @@ struct ImagesToPDFIntent: AppIntent {
         }
     }
 
-    func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
+    public func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
         let result = try await IntentRunner.run(images) { urls, ctx in
             var o = ImagesToPDFOperation.Options()
             o.pageSize = ImagesToPDFOperation.PageSizeChoice(rawValue: pageSize.rawValue) ?? .a4
@@ -243,16 +249,18 @@ struct ImagesToPDFIntent: AppIntent {
     }
 }
 
-struct OCRToTextIntent: AppIntent {
-    static let title: LocalizedStringResource = "Recognize Text in Document"
-    static let description = IntentDescription("Reads the text of scanned PDFs or photos on this device and returns it.")
+public struct OCRToTextIntent: AppIntent {
+    public init() {}
+
+    public static let title: LocalizedStringResource = "Recognize Text in Document"
+    public static let description = IntentDescription("Reads the text of scanned PDFs or photos on this device and returns it.")
 
     @Parameter(title: "Scans or Photos", supportedContentTypes: [.pdf, .image])
     var files: [IntentFile]
 
-    static var parameterSummary: some ParameterSummary { Summary("Recognize text in \(\.$files)") }
+    public static var parameterSummary: some ParameterSummary { Summary("Recognize text in \(\.$files)") }
 
-    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+    public func perform() async throws -> some IntentResult & ReturnsValue<String> {
         let result = try await IntentRunner.run(files) { urls, ctx in
             var o = OCROperation.Options()
             o.searchablePDF = false
