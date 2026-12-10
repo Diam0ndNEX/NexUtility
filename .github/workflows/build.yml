@@ -28,7 +28,7 @@ env:
 jobs:
   ipa:
     name: Device IPA
-    runs-on: macos-26
+    runs-on: macos-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -59,7 +59,7 @@ jobs:
 
   test:
     name: Tests (${{ matrix.device }})
-    runs-on: macos-26
+    runs-on: macos-latest
     timeout-minutes: 35
     # The iPad run only takes screenshots for review; it never blocks a release.
     continue-on-error: ${{ matrix.device == 'ipad' }}
