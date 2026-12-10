@@ -20,7 +20,7 @@ public enum BaseConverter {
         else if lower.hasPrefix("0o") { b = 8; s = String(s.dropFirst(2)) }
         guard !s.isEmpty else { throw CodecError("Type a number.") }
         guard let magnitude = UInt64(s, radix: b) else {
-            if s.allSatisfy({ $0.isHexDigit || $0.isLetter }) && UInt64(s.prefix(1), radix: b) != nil {
+            if s.allSatisfy({ Int(String($0), radix: b) != nil }) {
                 throw CodecError("This number is too big for 64 bits.")
             }
             throw CodecError("“\(s)” isn't a valid base-\(b) number.")

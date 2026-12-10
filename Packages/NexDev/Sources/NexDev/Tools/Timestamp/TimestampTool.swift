@@ -17,7 +17,7 @@ public enum TimestampTool {
 
 struct TimestampView: View {
     enum Mode: String, CaseIterable, Identifiable { case single = "Convert", batch = "Batch"; var id: String { rawValue } }
-    @State private var input = DemoMode.isActive ? "1765360800" : ""
+    @State private var input = DemoMode.isActive ? "1796896800" : ""
     @State private var mode: Mode = .single
     @State private var unit: EpochUnit = .auto
     @AppStorage("dev.timestamp.zone") private var zoneID = TimeZone.current.identifier

@@ -134,7 +134,7 @@ public struct JSONParseError: LocalizedError, Equatable, Sendable {
 
 public struct JSONParseResult: Sendable {
     public let value: JSONValue
-    /// Keys that appear twice in the same object ("path: key").
+    /// Keys that appear twice in the same object ("key (line n)").
     public let duplicateKeys: [String]
     /// True when JSON5 or comment features were needed.
     public let usedExtensions: Bool
@@ -150,7 +150,7 @@ public struct JSONParser {
     private var duplicates: [String] = []
     private var usedExtensions = false
     private var depth = 0
-    static let maxDepth = 2000
+    static let maxDepth = 512
 
     public static func parse(_ text: String, lenient: Bool = true) throws -> JSONParseResult {
         var p = JSONParser(bytes: Array(text.utf8), lenient: lenient)
@@ -165,7 +165,7 @@ public struct JSONParser {
     private mutating func parseDocument() throws -> JSONParseResult {
         skipSpace()
         if i >= bytes.count { throw error("The document is empty.") }
-        let v = try parseValue(path: "$")
+        let v = try parseValue()
         skipSpace()
         if i < bytes.count { throw error("Unexpected “\(currentChar)” after the end of the document.") }
         return JSONParseResult(value: v, duplicateKeys: duplicates, usedExtensions: usedExtensions)
@@ -212,11 +212,11 @@ public struct JSONParser {
         }
     }
 
-    private mutating func parseValue(path: String) throws -> JSONValue {
+    private mutating func parseValue() throws -> JSONValue {
         guard i < bytes.count else { throw error("The document ends where a value was expected.") }
         let b = bytes[i]
-        if b == UInt8(ascii: "{") { return try parseObject(path: path) }
-        if b == UInt8(ascii: "[") { return try parseArray(path: path) }
+        if b == UInt8(ascii: "{") { return try parseObject() }
+        if b == UInt8(ascii: "[") { return try parseArray() }
         if b == 0x22 { return .string(try parseString(quote: 0x22)) }
         if b == 0x27 && lenient { usedExtensions = true; return .string(try parseString(quote: 0x27)) }
         if b == UInt8(ascii: "t") { try literal("true"); return .bool(true) }
@@ -240,7 +240,7 @@ public struct JSONParser {
         if depth > Self.maxDepth { throw error("Nesting is deeper than \(Self.maxDepth) levels.") }
     }
 
-    private mutating func parseObject(path: String) throws -> JSONValue {
+    private mutating func parseObject() throws -> JSONValue {
         try enter(); defer { depth -= 1 }
         let start = i
         i += 1
@@ -265,8 +265,9 @@ public struct JSONParser {
             guard i < bytes.count, bytes[i] == UInt8(ascii: ":") else { throw error("Expected “:” after the key \"\(key)\".") }
             i += 1
             skipSpace()
-            let value = try parseValue(path: path + "." + key)
-            if !seen.insert(key).inserted { duplicates.append("\(path): \(key)") }
+            let keyLine = seen.contains(key) ? error("", at: i).line : 0
+            let value = try parseValue()
+            if !seen.insert(key).inserted { duplicates.append("\(key) (line \(keyLine))") }
             members.append((key: key, value: value))
             skipSpace()
             guard i < bytes.count else { throw error("The object that starts here is never closed with }.", at: start) }
@@ -277,7 +278,7 @@ public struct JSONParser {
         return .object(members)
     }
 
-    private mutating func parseArray(path: String) throws -> JSONValue {
+    private mutating func parseArray() throws -> JSONValue {
         try enter(); defer { depth -= 1 }
         let start = i
         i += 1
@@ -288,7 +289,7 @@ public struct JSONParser {
             skipSpace()
             guard i < bytes.count else { throw error("The array that starts here is never closed with ].", at: start) }
             if lenient, bytes[i] == UInt8(ascii: "]"), !items.isEmpty { usedExtensions = true; i += 1; break }
-            items.append(try parseValue(path: "\(path)[\(items.count)]"))
+            items.append(try parseValue())
             skipSpace()
             guard i < bytes.count else { throw error("The array that starts here is never closed with ].", at: start) }
             if bytes[i] == UInt8(ascii: ",") { i += 1; continue }
