@@ -11,6 +11,7 @@ public enum NexEverydayModule: ToolModule {
         [
             LoanTool.descriptor,
             DateCalcTool.descriptor,
+            RulerTool.descriptor,
         ] + CalculatorTools.descriptors
     }
 }
