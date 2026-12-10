@@ -112,6 +112,11 @@ struct QRBatchSheet: View {
                 }
                 .disabled(lines.isEmpty)
             }
+            .fileExporter(isPresented: Binding(get: { pdf != nil }, set: { if !$0 { pdf = nil } }),
+                          document: pdf.map { BinaryDocument(data: $0) }, contentType: .pdf, defaultFilename: "QR Codes") { r in
+                if case .success = r { Haptics.success() }
+                pdf = nil
+            }
             .navigationTitle("Batch Codes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
@@ -119,11 +124,6 @@ struct QRBatchSheet: View {
                           document: folder, contentType: .folder, defaultFilename: "QR Codes") { r in
                 if case .success = r { Haptics.success() }
                 folder = nil
-            }
-            .fileExporter(isPresented: Binding(get: { pdf != nil }, set: { if !$0 { pdf = nil } }),
-                          document: pdf.map { BinaryDocument(data: $0) }, contentType: .pdf, defaultFilename: "QR Codes") { r in
-                if case .success = r { Haptics.success() }
-                pdf = nil
             }
         }
     }

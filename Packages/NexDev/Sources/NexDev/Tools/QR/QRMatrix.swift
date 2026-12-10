@@ -117,8 +117,8 @@ public enum CodeGenerator {
         case .aztec:
             let f = CIFilter.aztecCodeGenerator()
             f.message = Data(payload.utf8)
-            let pct: Float = switch correction { case .L: 10; case .M: 23; case .Q: 33; case .H: 50 }
-            f.correctionLevel = pct
+            let pct: [CorrectionLevel: Float] = [.L: 10, .M: 23, .Q: 33, .H: 50]
+            f.correctionLevel = pct[correction] ?? 23
             return try read(f.outputImage)
         case .pdf417:
             let f = CIFilter.pdf417BarcodeGenerator()

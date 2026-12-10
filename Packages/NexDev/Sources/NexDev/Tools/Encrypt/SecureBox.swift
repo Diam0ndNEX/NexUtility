@@ -43,7 +43,7 @@ public enum SecureBox {
                 }
             }
         }
-        guard status == kCCSuccess else { throw SecureBoxError.keyDerivation }
+        guard status == Int32(kCCSuccess) else { throw SecureBoxError.keyDerivation }
         return SymmetricKey(data: key)
     }
 

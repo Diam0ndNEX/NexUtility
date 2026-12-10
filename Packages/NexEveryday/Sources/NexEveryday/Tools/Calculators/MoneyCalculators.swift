@@ -34,9 +34,10 @@ extension CalculatorGroup {
             let paid = v["start"] + v["monthly"] * v["years"] * 12
             let gains = fv - paid
             let after = paid + gains * (1 - v["tax"] / 100)
-            return [.money("Balance", v["tax"] > 0 ? after : fv, primary: true), .money("You put in", paid),
-                    .money("Growth", v["tax"] > 0 ? gains * (1 - v["tax"] / 100) : gains)] +
-                   (v["tax"] > 0 ? [.money("Before tax", fv)] : [])
+            var out: [CalcOutput] = [.money("Balance", v["tax"] > 0 ? after : fv, primary: true), .money("You put in", paid),
+                                     .money("Growth", v["tax"] > 0 ? gains * (1 - v["tax"] / 100) : gains)]
+            if v["tax"] > 0 { out.append(.money("Before tax", fv)) }
+            return out
         },
         Calculator("goal", "Savings Goal", symbol: "target",
                    fields: [.number("goal", "Goal", unit: "€", 20000), .number("start", "Already saved", unit: "€", 2000),
@@ -59,7 +60,12 @@ extension CalculatorGroup {
                             .choice("per", "Per", [CalcChoice("Hour", 0), CalcChoice("Month", 1), CalcChoice("Year", 2)], 1),
                             .number("hours", "Hours per week", 38.5), .choice("payments", "Payments per year", [CalcChoice("14 (Austria)", 14), CalcChoice("12", 12), CalcChoice("13", 13)])]) { v in
             let weeksPerYear = 52.0, hoursYear = v["hours"] * weeksPerYear
-            let year: Double = switch Int(v["per"]) { case 0: v["amount"] * hoursYear; case 1: v["amount"] * v["payments"]; default: v["amount"] }
+            let year: Double
+            switch Int(v["per"]) {
+            case 0: year = v["amount"] * hoursYear
+            case 1: year = v["amount"] * v["payments"]
+            default: year = v["amount"]
+            }
             return [.money("Per year", year, primary: true), .money("Per payment (\(Int(v["payments"])) a year)", year / v["payments"]),
                     .money("Per month (spread over 12)", year / 12), .money("Per week", year / weeksPerYear),
                     .money("Per hour", hoursYear > 0 ? year / hoursYear : .nan), .money("Per working day", year / (weeksPerYear * 5))]

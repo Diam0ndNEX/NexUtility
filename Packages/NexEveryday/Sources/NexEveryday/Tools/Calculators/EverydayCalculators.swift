@@ -67,8 +67,9 @@ extension CalculatorGroup {
             let tip = v["total"] * v["tip"] / 100
             var share = (v["total"] + tip) / people
             if v.flag("round") { share = share.rounded(.up) }
-            return [.money("Each person pays", share, primary: true), .money("Tip", tip), .money("Total with tip", v["total"] + tip),
-                    v.flag("round") ? .money("Extra from rounding", share * people - v["total"] - tip) : .note("")].filter { !($0.style == .note && $0.text.isEmpty) }
+            var out: [CalcOutput] = [.money("Each person pays", share, primary: true), .money("Tip", tip), .money("Total with tip", v["total"] + tip)]
+            if v.flag("round") { out.append(.money("Extra from rounding", share * people - v["total"] - tip)) }
+            return out
         },
         Calculator("unit-price", "Unit Price", symbol: "cart",
                    footnote: "Compare packs of different sizes. Use the same unit for every item (g, ml, pieces…).",

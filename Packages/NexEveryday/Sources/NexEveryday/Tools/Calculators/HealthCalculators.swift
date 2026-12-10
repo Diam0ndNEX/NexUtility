@@ -28,6 +28,13 @@ public enum HealthMath {
         return 495 / (1.29579 - 0.35004 * log10(w + hip - n) + 0.22100 * log10(h)) - 450
     }
 
+    public static func bodyFatCategory(_ bf: Double, male: Bool) -> String {
+        let limits: [Double] = male ? [6, 14, 18, 25] : [14, 21, 25, 32]
+        let names = ["Essential fat", "Athletic", "Fit", "Average"]
+        for (i, l) in limits.enumerated() where bf < l { return names[i] }
+        return "High"
+    }
+
     /// Devine formula, kg.
     public static func idealWeight(heightCm h: Double, male: Bool) -> Double {
         let inchesOver5ft = h / 2.54 - 60
@@ -71,8 +78,7 @@ extension CalculatorGroup {
             let bf = HealthMath.navyBodyFat(male: male, heightCm: v["height"], neckCm: v["neck"], waistCm: v["waist"], hipCm: v["hip"])
             guard bf.isFinite, bf > 0, bf < 75 else { return [.warning("These measurements don't give a sensible result. Check waist is larger than neck.")] }
             let fatKg = v["weight"] * bf / 100
-            let cat: String = male ? (bf < 6 ? "Essential fat" : bf < 14 ? "Athletic" : bf < 18 ? "Fit" : bf < 25 ? "Average" : "High")
-                                   : (bf < 14 ? "Essential fat" : bf < 21 ? "Athletic" : bf < 25 ? "Fit" : bf < 32 ? "Average" : "High")
+            let cat = HealthMath.bodyFatCategory(bf, male: male)
             return [.value("Body fat", bf, "%", decimals: 1, primary: true), CalcOutput("Category", cat),
                     .value("Fat mass", fatKg, "kg", decimals: 1), .value("Lean mass", v["weight"] - fatKg, "kg", decimals: 1)]
         },
@@ -96,9 +102,12 @@ extension CalculatorGroup {
             let maxHR = 208 - 0.7 * v["age"], reserve = maxHR - v["rest"]
             let zones: [(String, Double, Double)] = [("Zone 1 recovery", 0.5, 0.6), ("Zone 2 endurance", 0.6, 0.7), ("Zone 3 tempo", 0.7, 0.8),
                                                      ("Zone 4 threshold", 0.8, 0.9), ("Zone 5 max", 0.9, 1.0)]
-            return [.value("Max heart rate", maxHR, "bpm", decimals: 0, primary: true)] + zones.map { z in
-                CalcOutput(z.0, "\(Int((v["rest"] + reserve * z.1).rounded()))–\(Int((v["rest"] + reserve * z.2).rounded())) bpm")
+            var out: [CalcOutput] = [.value("Max heart rate", maxHR, "bpm", decimals: 0, primary: true)]
+            for z in zones {
+                let lo = Int((v["rest"] + reserve * z.1).rounded()), hi = Int((v["rest"] + reserve * z.2).rounded())
+                out.append(CalcOutput(z.0, "\(lo)–\(hi) bpm"))
             }
+            return out
         },
         Calculator("pace", "Running Pace", symbol: "figure.run",
                    fields: [.number("distance", "Distance", unit: "km", 10), .integer("h", "Hours", 0), .integer("m", "Minutes", 50),

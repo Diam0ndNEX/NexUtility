@@ -62,6 +62,9 @@ public enum PasswordStrength {
         return max(n, 1)
     }
 
+    /// ASCII code, or a value far from any neighbour for other characters.
+    static func code(_ c: Character) -> Int { c.asciiValue.map(Int.init) ?? -1000 }
+
     static func unleet(_ s: String) -> String { String(s.lowercased().map { leet[$0] ?? $0 }) }
 
     public static func evaluate(_ password: String) -> PasswordReport {
@@ -108,9 +111,11 @@ public enum PasswordStrength {
         var i = 0
         var foundRun = false, foundSeq = false
         while i < length - 2 {
+            let step = code(chars[i + 1]) - code(chars[i])
             var j = i + 1
-            while j < length, let a = chars[j - 1].asciiValue, let b = chars[j].asciiValue, Int(b) - Int(a) == Int(chars[i + 1].asciiValue ?? 0) - Int(chars[i].asciiValue ?? 0),
-                  abs(Int(b) - Int(a)) == 1 { j += 1 }
+            if abs(step) == 1 {
+                while j < length && code(chars[j]) - code(chars[j - 1]) == step { j += 1 }
+            }
             if j - i >= 3 { cover(i..<j, cost: 0.1); foundSeq = true; i = j } else { i += 1 }
         }
         for row in keyboardRows {
