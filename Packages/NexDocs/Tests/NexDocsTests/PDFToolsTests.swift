@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 import NexCore
 
 /// A scratch folder with helpers to make fixtures and run operations into it.
-final class Sandbox {
+final class DocsSandbox {
     let root: URL
     let out: URL
     let work: URL
@@ -48,8 +48,8 @@ final class Sandbox {
     }
 }
 
-func doc(_ url: URL) throws -> PDFDocument { try #require(PDFDocument(url: url)) }
-func sources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) } }
+func docsPDF(_ url: URL) throws -> PDFDocument { try #require(PDFDocument(url: url)) }
+func docsSources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) } }
 
 @Suite struct PageRangeTests {
     @Test func groupsAndPages() throws {
@@ -99,14 +99,14 @@ func sources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) } }
 
 @Suite struct PDFOperationTests {
     @Test func mergeKeepsPagesAndBookmarks() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let a = try s.textPDF("A.pdf", pages: 2, bookmarks: true)
         let b = try s.textPDF("B.pdf", pages: 3)
         let img = try s.image("C.jpg", width: 300, height: 200)
         var o = MergeOperation.Options()
         o.bookmarkPerFile = true
-        let r = try await s.run(MergeOperation(sources: sources(a, b, img)), o)
-        let merged = try doc(try #require(r.files.first).url)
+        let r = try await s.run(MergeOperation(sources: docsSources(a, b, img)), o)
+        let merged = try docsPDF(try #require(r.files.first).url)
         #expect(merged.pageCount == 6)
         let root = try #require(merged.outlineRoot)
         #expect(root.numberOfChildren == 3)
@@ -117,12 +117,12 @@ func sources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) } }
     }
 
     @Test func interleaveFrontsAndBacks() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let fronts = try s.textPDF("F.pdf", pages: 3), backs = try s.textPDF("B.pdf", pages: 3)
         var o = MergeOperation.Options()
         o.interleave = true; o.reverseBacks = true
-        let r = try await s.run(MergeOperation(sources: sources(fronts, backs)), o)
-        let d = try doc(r.files[0].url)
+        let r = try await s.run(MergeOperation(sources: docsSources(fronts, backs)), o)
+        let d = try docsPDF(r.files[0].url)
         #expect(d.pageCount == 6)
         // Order: F1, B3, F2, B2, F3, B1
         #expect(d.page(at: 1)?.string?.contains("Page 3") == true)
@@ -130,62 +130,62 @@ func sources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) } }
     }
 
     @Test func splitRules() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let src = try s.textPDF("Book.pdf", pages: 25, bookmarks: true)
         var o = SplitOperation.Options()
         o.rule = .everyN; o.everyN = 2
-        var r = try await s.run(SplitOperation(sources: sources(src)), o)
+        var r = try await s.run(SplitOperation(sources: docsSources(src)), o)
         #expect(r.files.count == 13)
         #expect(r.files.last?.pages == 1)
         #expect(r.files.first?.url.lastPathComponent == "Book part 01.pdf")
 
         o.rule = .ranges; o.ranges = "1-3, 4-end"
-        r = try await s.run(SplitOperation(sources: sources(src)), o)
+        r = try await s.run(SplitOperation(sources: docsSources(src)), o)
         #expect(r.files.map(\.pages) == [3, 22])
 
         o.rule = .singlePages
-        r = try await s.run(SplitOperation(sources: sources(src)), o)
+        r = try await s.run(SplitOperation(sources: docsSources(src)), o)
         #expect(r.files.count == 25)
 
         o.rule = .bookmarks
-        r = try await s.run(SplitOperation(sources: sources(src)), o)
+        r = try await s.run(SplitOperation(sources: docsSources(src)), o)
         #expect(r.files.count == 25)
     }
 
     @Test func splitBySizeStaysUnderLimit() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let src = try s.scanPDF("Scan.pdf", pages: 4)
         let pageBytes = DocsOutput.size(src) / 4
         var o = SplitOperation.Options()
         o.rule = .maxSize
         o.maxSizeMB = Double(pageBytes) * 2.3 / 1_000_000
-        let r = try await s.run(SplitOperation(sources: sources(src)), o)
+        let r = try await s.run(SplitOperation(sources: docsSources(src)), o)
         #expect(r.files.reduce(0) { $0 + ($1.pages ?? 0) } == 4)
         #expect(r.files.count >= 2)
         for f in r.files where (f.pages ?? 0) > 1 { #expect(f.bytes <= Int64(o.maxSizeMB * 1_000_000)) }
     }
 
     @Test func rotatePersistsAfterReopen() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let src = try s.textPDF("R.pdf", pages: 3)
         var o = RotateOperation.Options()
         o.pages = "1, 3"; o.angle = .left
-        let r = try await s.run(RotateOperation(sources: sources(src)), o)
-        let d = try doc(r.files[0].url)
+        let r = try await s.run(RotateOperation(sources: docsSources(src)), o)
+        let d = try docsPDF(r.files[0].url)
         #expect(d.page(at: 0)?.rotation == 270)
         #expect(d.page(at: 1)?.rotation == 0)
         #expect(d.page(at: 2)?.rotation == 270)
     }
 
     @Test func passwordAddAndRemove() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let src = try s.textPDF("P.pdf", pages: 2)
         var o = PasswordOperation.Options()
         o.security.openPassword = "open-1"
         o.security.ownerPassword = "owner-2"
         o.security.allowCopying = false
-        let r = try await s.run(PasswordOperation(sources: sources(src)), o)
-        let locked = try doc(r.files[0].url)
+        let r = try await s.run(PasswordOperation(sources: docsSources(src)), o)
+        let locked = try docsPDF(r.files[0].url)
         #expect(locked.isLocked)
         #expect(!locked.unlock(withPassword: "wrong"))
         #expect(locked.unlock(withPassword: "open-1"))
@@ -198,7 +198,7 @@ func sources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) } }
         var remove = PasswordOperation.Options()
         remove.mode = .remove
         let r2 = try await s.run(PasswordOperation(sources: [PDFSource(url: r.files[0].url, password: "owner-2")]), remove)
-        let open = try doc(r2.files[0].url)
+        let open = try docsPDF(r2.files[0].url)
         #expect(!open.isEncrypted)
         #expect(open.pageCount == 2)
         #expect(open.page(at: 0)?.string?.contains("Page 1") == true)
@@ -208,30 +208,30 @@ func sources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) } }
     }
 
     @Test func extractAsImagesAndPDF() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let src = try s.textPDF("E.pdf", pages: 5)
         var o = ExtractOperation.Options()
         o.pages = "2, 4"; o.mode = .images; o.imageFormat = .png; o.dpi = 72
-        let r = try await s.run(ExtractOperation(sources: sources(src)), o)
+        let r = try await s.run(ExtractOperation(sources: docsSources(src)), o)
         #expect(r.files.count == 2)
         let size = try #require(ImageLoader.pixelSize(r.files[0].url))
         #expect(abs(size.width - 595) <= 1 && abs(size.height - 842) <= 1)
         o.mode = .onePDF
-        let r2 = try await s.run(ExtractOperation(sources: sources(src)), o)
-        let extracted = try doc(r2.files[0].url)
+        let r2 = try await s.run(ExtractOperation(sources: docsSources(src)), o)
+        let extracted = try docsPDF(r2.files[0].url)
         #expect(extracted.pageCount == 2)
         #expect(extracted.page(at: 1)?.string?.contains("Page 4") == true)
     }
 
     @Test func imagesToPDFHonoursOrientationAndGrid() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         // Stored 200×100 with EXIF orientation 6 (rotate 90°): shows as 100×200, portrait.
         let rotated = try s.image("rot.jpg", width: 200, height: 100, orientation: 6)
         let wide = try s.image("wide.jpg", width: 300, height: 150)
         var o = ImagesToPDFOperation.Options()
         o.pageSize = .fitImage; o.marginMM = 0
         let r = try await s.run(ImagesToPDFOperation(images: [rotated, wide]), o)
-        let d = try doc(r.files[0].url)
+        let d = try docsPDF(r.files[0].url)
         #expect(d.pageCount == 2)
         let first = try #require(d.page(at: 0)).bounds(for: .mediaBox)
         #expect(first.height > first.width)
@@ -240,41 +240,41 @@ func sources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) } }
 
         o.pageSize = .a4; o.perPage = 4
         let r2 = try await s.run(ImagesToPDFOperation(images: [rotated, wide, rotated]), o)
-        let grid = try doc(r2.files[0].url)
+        let grid = try docsPDF(r2.files[0].url)
         #expect(grid.pageCount == 1)
     }
 
     @Test func compressShrinksScansAndKeepsText() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let scan = try s.scanPDF("Scan.pdf", pages: 2, pixels: CGSize(width: 1240, height: 1754))
         let text = try s.textPDF("Text.pdf", pages: 2)
         var o = CompressOperation.Options()
         o.level = .custom; o.dpi = 72; o.quality = 0.5; o.skipIfBigger = false
-        let r = try await s.run(CompressOperation(sources: sources(scan, text)), o)
+        let r = try await s.run(CompressOperation(sources: docsSources(scan, text)), o)
         #expect(r.files.count == 2)
         #expect(r.files[0].bytes < DocsOutput.size(scan))
-        let textOut = try doc(r.files[1].url)
+        let textOut = try docsPDF(r.files[1].url)
         #expect(textOut.page(at: 1)?.string?.contains("Page 2") == true)
         let firstPage = try #require(textOut.page(at: 0))
         #expect(PageAnalyzer.analyze(firstPage).visibleText > 0)
     }
 
     @Test func compressTargetSizeReportsClosest() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let scan = try s.scanPDF("Scan.pdf", pages: 1, pixels: CGSize(width: 1240, height: 1754))
         var o = CompressOperation.Options()
         o.targetMB = 0.001 // impossible: must return the smallest attempt, not fail
         o.skipIfBigger = false
-        let r = try await s.run(CompressOperation(sources: sources(scan)), o)
+        let r = try await s.run(CompressOperation(sources: docsSources(scan)), o)
         #expect(r.files.count == 1)
         #expect(r.files[0].note?.contains("Closest") == true)
         #expect(CompressOperation.plans(for: o).count > 3)
     }
 
     @Test func analyzerTellsScansFromText() throws {
-        let s = try Sandbox()
-        let scan = try doc(try s.scanPDF("S.pdf", pages: 1))
-        let text = try doc(try s.textPDF("T.pdf", pages: 1))
+        let s = try DocsSandbox()
+        let scan = try docsPDF(try s.scanPDF("S.pdf", pages: 1))
+        let text = try docsPDF(try s.textPDF("T.pdf", pages: 1))
         let a = PageAnalyzer.analyze(try #require(scan.page(at: 0)))
         let b = PageAnalyzer.analyze(try #require(text.page(at: 0)))
         #expect(a.isScan && !a.hasText && a.largestImagePixels == 700 * 990)
@@ -282,12 +282,12 @@ func sources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) } }
     }
 
     @Test func stampNumbersAndWatermark() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let src = try s.textPDF("N.pdf", pages: 3, bookmarks: true)
         var o = StampOperation.Options()
         o.watermark = true; o.watermarkText = "SAMPLE"
-        let r = try await s.run(StampOperation(sources: sources(src)), o)
-        let d = try doc(r.files[0].url)
+        let r = try await s.run(StampOperation(sources: docsSources(src)), o)
+        let d = try docsPDF(r.files[0].url)
         #expect(d.pageCount == 3)
         #expect(d.page(at: 2)?.string?.contains("Page 3 of 3") == true)
         #expect(d.page(at: 0)?.string?.contains("SAMPLE") == true)
@@ -295,23 +295,23 @@ func sources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) } }
         #expect(d.outlineRoot?.numberOfChildren == 3)
 
         o.watermark = false; o.skipFirst = true; o.format = .plain
-        let r2 = try await s.run(StampOperation(sources: sources(src)), o)
-        let d2 = try doc(r2.files[0].url)
+        let r2 = try await s.run(StampOperation(sources: docsSources(src)), o)
+        let d2 = try docsPDF(r2.files[0].url)
         #expect(d2.page(at: 1)?.string?.contains("1") == true)
         #expect(d2.page(at: 0)?.string?.contains("Page 1 of") == false)
     }
 
     @Test func nUpAndCrop() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let src = try s.textPDF("U.pdf", pages: 5)
         var o = NUpOperation.Options()
         o.perSheet = 4
-        let r = try await s.run(NUpOperation(sources: sources(src)), o)
-        let sheets = try doc(r.files[0].url)
+        let r = try await s.run(NUpOperation(sources: docsSources(src)), o)
+        let sheets = try docsPDF(r.files[0].url)
         #expect(sheets.pageCount == 2)
 
-        let c = try await s.run(CropOperation(sources: sources(src)), CropOperation.Options())
-        let cropped = try doc(c.files[0].url)
+        let c = try await s.run(CropOperation(sources: docsSources(src)), CropOperation.Options())
+        let cropped = try docsPDF(c.files[0].url)
         let page = try #require(cropped.page(at: 0))
         let crop = page.bounds(for: .cropBox), media = page.bounds(for: .mediaBox)
         #expect(crop.width < media.width - 50 && crop.height < media.height - 50)
@@ -319,38 +319,38 @@ func sources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) } }
     }
 
     @Test func metadataAndFlatten() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let src = try s.textPDF("M.pdf", pages: 1)
         var o = MetadataOperation.Options()
         o.metadata.title = "Annual Report"; o.metadata.author = "Finance"; o.metadata.keywords = "2026, report"
-        let r = try await s.run(MetadataOperation(sources: sources(src)), o)
-        let written = try doc(r.files[0].url)
+        let r = try await s.run(MetadataOperation(sources: docsSources(src)), o)
+        let written = try docsPDF(r.files[0].url)
         let m = PDFMetadata(written)
         #expect(m.title == "Annual Report" && m.author == "Finance" && m.keywordList == ["2026", "report"])
         o.stripAll = true
         let r2 = try await s.run(MetadataOperation(sources: [PDFSource(url: r.files[0].url)]), o)
-        let stripped = try doc(r2.files[0].url)
+        let stripped = try docsPDF(r2.files[0].url)
         #expect(PDFMetadata(stripped).title.isEmpty)
 
         // Flatten: an annotation becomes page content.
-        let d = try doc(src)
+        let d = try docsPDF(src)
         let note = PDFAnnotation(bounds: CGRect(x: 50, y: 50, width: 200, height: 40), forType: .freeText, withProperties: nil)
         note.contents = "Flattened note"
         d.page(at: 0)?.addAnnotation(note)
         let annotated = s.root.appendingPathComponent("Annotated.pdf")
         #expect(d.write(to: annotated))
-        let f = try await s.run(FlattenOperation(sources: sources(annotated)), FlattenOperation.Options())
-        let flat = try doc(f.files[0].url)
+        let f = try await s.run(FlattenOperation(sources: docsSources(annotated)), FlattenOperation.Options())
+        let flat = try docsPDF(f.files[0].url)
         #expect(flat.page(at: 0)?.annotations.isEmpty == true)
     }
 
     @Test func workbenchAssemblesInOrder() throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let a = try s.textPDF("W.pdf", pages: 3)
         let pages = [WorkbenchPage(.pdf(file: 0, page: 2), rotation: 90),
                      WorkbenchPage(.blank(width: 300, height: 400)),
                      WorkbenchPage(.pdf(file: 0, page: 0))]
-        let d = try WorkbenchOperation(files: sources(a), pages: pages).assemble(context: nil)
+        let d = try WorkbenchOperation(files: docsSources(a), pages: pages).assemble(context: nil)
         #expect(d.pageCount == 3)
         #expect(d.page(at: 0)?.rotation == 90)
         #expect(d.page(at: 0)?.string?.contains("Page 3") == true)
@@ -358,7 +358,7 @@ func sources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) } }
     }
 
     @Test func damagedFileFailsCleanly() throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let bad = s.root.appendingPathComponent("bad.pdf")
         try Data("%PDF-1.7 this is not really a pdf".utf8).write(to: bad)
         #expect(throws: DocsError.self) { _ = try PDFLoader.open(PDFSource(url: bad)) }
@@ -368,16 +368,16 @@ func sources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) } }
 
 @Suite struct OCRTests {
     @Test func searchablePDFFromPhoto() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let photo = try s.image("letter.jpg", width: 1400, height: 1000,
                                 text: ["Invoice Number 4711", "NexUtility Documents"])
         var o = OCROperation.Options()
         o.plainText = true
-        let r = try await s.run(OCROperation(sources: sources(photo)), o)
+        let r = try await s.run(OCROperation(sources: docsSources(photo)), o)
         let text = try #require(r.text)
         #expect(text.contains("4711"))
         #expect(text.localizedCaseInsensitiveContains("Invoice"))
-        let pdf = try doc(try #require(r.files.first { $0.url.pathExtension == "pdf" }).url)
+        let pdf = try docsPDF(try #require(r.files.first { $0.url.pathExtension == "pdf" }).url)
         let found = pdf.findString("Invoice", withOptions: .caseInsensitive)
         #expect(!found.isEmpty)
         // The hit box sits in the upper part of the page, where the line was drawn.
@@ -390,11 +390,11 @@ func sources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) } }
     }
 
     @Test func pagesWithTextAreKept() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let src = try s.textPDF("T.pdf", pages: 2)
-        let r = try await s.run(OCROperation(sources: sources(src)), OCROperation.Options())
+        let r = try await s.run(OCROperation(sources: docsSources(src)), OCROperation.Options())
         #expect(r.details.contains { $0.contains("already had text") })
-        let kept = try doc(r.files[0].url)
+        let kept = try docsPDF(r.files[0].url)
         #expect(kept.page(at: 1)?.string?.contains("Page 2") == true)
     }
 
@@ -435,7 +435,7 @@ func sources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) } }
     }
 
     @Test func renameSwapsAndUndoes() async throws {
-        let s = try Sandbox()
+        let s = try DocsSandbox()
         let folder = s.root.appendingPathComponent("photos", isDirectory: true)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for n in ["a.txt", "b.txt", "c.txt"] { try Data(n.utf8).write(to: folder.appendingPathComponent(n)) }
