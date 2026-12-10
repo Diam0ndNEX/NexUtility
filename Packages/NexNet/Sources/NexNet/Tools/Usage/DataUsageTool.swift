@@ -92,6 +92,12 @@ struct DataUsageView: View {
         var sess = DataUsageSession(start: s); sess.rateIn = 2_400_000; sess.rateOut = 180_000; sess.wifiIn = 48_000_000; sess.wifiOut = 3_100_000
         session = sess
         let now = Date()
-        rates = (0..<40).map { (now.addingTimeInterval(Double($0)), 1_500_000 + Double(($0 * 37) % 11) * 150_000, 120_000 + Double($0 % 5) * 20_000) }
+        var demo: [(Date, Double, Double)] = []
+        for i in 0..<40 {
+            let down: Double = 1_500_000 + Double((i * 37) % 11) * 150_000
+            let up: Double = 120_000 + Double(i % 5) * 20_000
+            demo.append((now.addingTimeInterval(Double(i)), down, up))
+        }
+        rates = demo
     }
 }
