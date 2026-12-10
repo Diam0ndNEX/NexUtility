@@ -22,8 +22,8 @@ public enum HashTool {
 struct HashToolView: View {
     enum Mode: String, CaseIterable, Identifiable { case files = "Files", text = "Text"; var id: String { rawValue } }
 
-    @State private var mode: Mode = .files
-    @State private var text = ""
+    @State private var mode: Mode = DemoMode.isActive ? .text : .files
+    @State private var text = DemoMode.isActive ? "NexUtility" : ""
     @State private var files: [URL] = []
     @State private var options = HashOperation.Options(algorithms: [.md5, .sha1, .sha256])
     @State private var expected = ""
@@ -89,6 +89,7 @@ struct HashToolView: View {
         .acceptsFileDrops { urls in mode = .files; files = urls; results = [] }
         .onChange(of: text) { if mode == .text { Task { await calculate() } } }
         .onChange(of: options) { if mode == .text { Task { await calculate() } } }
+        .task { if DemoMode.isActive { await calculate() } }
         .onChange(of: mode) { results = []; error = nil; if mode == .text { Task { await calculate() } } }
     }
 

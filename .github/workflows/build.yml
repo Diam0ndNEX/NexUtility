@@ -22,7 +22,7 @@ permissions:
 # waiting push builds next, older waiting ones are skipped.
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   NEXUTILITY_CLEAN: ${{ github.event.inputs.clean || 'false' }}
@@ -30,6 +30,8 @@ env:
 jobs:
   ipa:
     name: Device IPA
+    # Pull requests only need the compile + unit test check (Mac runners are the bottleneck).
+    if: github.event_name != 'pull_request'
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
@@ -62,7 +64,7 @@ jobs:
   test:
     name: Tests (iPhone + iPad)
     runs-on: xcode-27
-    timeout-minutes: 35
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v5
       - name: Restore caches
@@ -75,6 +77,8 @@ jobs:
             build/dd-sim
             build/tools-bin
       - name: Test
+        env:
+          NEXUTILITY_QUICK: ${{ github.event_name == 'pull_request' && '1' || '0' }}
         run: bash tools/ci/test.sh
       - uses: actions/upload-artifact@v5
         if: always()

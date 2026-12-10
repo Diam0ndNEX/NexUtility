@@ -28,9 +28,11 @@ export TEST_RUNNER_NEXUTILITY_SHOTS="$SHOTS"
 STATUS=0
 COMMON=(-project NexUtility.xcodeproj -scheme NexUtility -configuration Debug
   -derivedDataPath build/dd-sim CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO
+  ARCHS=arm64 ONLY_ACTIVE_ARCH=YES DEBUG_INFORMATION_FORMAT=dwarf
   MARKETING_VERSION="$NEX_VERSION" CURRENT_PROJECT_VERSION="$NEX_BUILD")
 T0=$(date +%s)
-xcodebuild "${COMMON[@]}" -destination 'generic/platform=iOS Simulator' build-for-testing 2>&1 | tee build/build-for-testing.log | grep -E "error:|\*\* TEST BUILD" || true
+xcodebuild "${COMMON[@]}" -destination 'generic/platform=iOS Simulator' -showBuildTimingSummary build-for-testing 2>&1 | tee build/build-for-testing.log \
+  | grep -E "error:|\*\* TEST BUILD|Build Timing Summary|^[A-Za-z]+[A-Za-z ]* \| [0-9.]+ seconds" || true
 T1=$(date +%s)
 echo "build-for-testing: $((T1 - T0)) s"
 if ! grep -q "TEST BUILD SUCCEEDED" build/build-for-testing.log; then
@@ -39,8 +41,14 @@ if ! grep -q "TEST BUILD SUCCEEDED" build/build-for-testing.log; then
   echo "::error::test build failed"; exit 1
 fi
 step "xcodebuild test-without-building (iPhone + iPad)"
-xcodebuild "${COMMON[@]}" -destination "id=$IPHONE" -destination "id=$IPAD" -resultBundlePath build/tests.xcresult \
-  -parallel-testing-enabled NO test-without-building 2>&1 | tee build/test.log \
+DEST=(-destination "id=$IPHONE" -destination "id=$IPAD")
+ONLY=()
+if [ "${NEXUTILITY_QUICK:-0}" = "1" ]; then
+  # Pull requests: unit tests on the iPhone only; main gets the full run with the UI tour on both devices.
+  DEST=(-destination "id=$IPHONE"); ONLY=(-only-testing:NexUtilityTests)
+fi
+xcodebuild "${COMMON[@]}" "${DEST[@]}" ${ONLY[@]+"${ONLY[@]}"} -resultBundlePath build/tests.xcresult \
+  -parallel-testing-enabled NO -test-timeouts-enabled YES -maximum-test-execution-time-allowance 900 test-without-building 2>&1 | tee build/test.log \
   | grep -E "error:|✘|✔ Test run|Test Suite .* (passed|failed)|Executed [0-9]+ test|\*\* TEST|Test case .* failed|recorded an issue" || true
 echo "tests: $(( $(date +%s) - T1 )) s"
 grep -q "\*\* TEST SUCCEEDED \*\*" build/test.log || STATUS=1
