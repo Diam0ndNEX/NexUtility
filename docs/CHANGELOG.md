@@ -16,7 +16,7 @@
   scanner interleave), Split (every N, ranges, bookmarks, file size, single pages), Extract Pages (PDF or images),
   Rotate, Compress (levels, custom DPI, target size; text never rasterized), Searchable PDF (OCR to PDF, text,
   Markdown, tables as CSV), Images to PDF, Info and Metadata, Password, Page Numbers and Watermark, N-up, Crop
-  Margins, Flatten, Batch Rename (rule stack, preview, undo). Presets, batch over folders, Shortcuts actions.
+  Margins, Flatten. Presets, batch over folders, Shortcuts actions.
 - Archives & Files: extract zip, rar/rar5, 7z, tar, gz, bz2, xz, zst, lz4, iso, cab and more (passwords,
   multi-part sets, zip-bomb and path guards); create zip (AES-256), 7z (AES, hidden names, volumes), tar.*,
   iso with presets; Archive Viewer, Test, Convert, Split and Join, Repair Zip, Batch Rename, Duplicate and
