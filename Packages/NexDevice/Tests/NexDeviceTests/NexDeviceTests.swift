@@ -146,8 +146,10 @@ import NexUI
         #expect(g.index(at: CGPoint(x: 0, y: 0), in: CGSize(width: 440, height: 880)) == 0)
         #expect(g.index(at: CGPoint(x: 439, y: 879), in: CGSize(width: 440, height: 880)) == 199)
         #expect(g.index(at: CGPoint(x: 500, y: 10), in: CGSize(width: 440, height: 880)) == nil)
-        #expect(g.touch(CGPoint(x: 10, y: 10), in: CGSize(width: 440, height: 880)))
-        #expect(!g.touch(CGPoint(x: 12, y: 12), in: CGSize(width: 440, height: 880)))
+        let first = g.touch(CGPoint(x: 10, y: 10), in: CGSize(width: 440, height: 880))
+        let again = g.touch(CGPoint(x: 12, y: 12), in: CGSize(width: 440, height: 880))
+        #expect(first)
+        #expect(!again)
         for i in 0..<200 {
             let r = g.rect(i, in: CGSize(width: 440, height: 880))
             g.touch(CGPoint(x: r.midX, y: r.midY), in: CGSize(width: 440, height: 880))
@@ -185,12 +187,16 @@ import NexUI
 
     @Test func volumePresses() {
         var d = VolumePressDetector(initial: 0.5)
-        #expect(d.feed(0.5625) == .up)
-        #expect(d.feed(0.5) == .down)
-        #expect(d.feed(0.5) == nil)
+        let up = d.feed(0.5625)
+        let down = d.feed(0.5)
+        let same = d.feed(0.5)
+        #expect(up == .up)
+        #expect(down == .down)
+        #expect(same == nil)
         #expect(d.ups == 1 && d.downs == 1)
         var fresh = VolumePressDetector()
-        #expect(fresh.feed(0.3) == nil)
+        let firstFeed = fresh.feed(0.3)
+        #expect(firstFeed == nil)
     }
 
     @Test func stickDrift() {
