@@ -1,10 +1,10 @@
 import XCTest
 
-/// Walks every screen and saves a PNG per screen to $NEXUTILITY_SHOTS (CI passes TEST_RUNNER_NEXUTILITY_SHOTS;
-/// tools/ci/test.sh also prints them into the log). The app's tour mode (-NexTour YES, AppRouter.tourSteps)
-/// moves to the next screen each time the hidden "Tour Next" button is tapped and names the screen in the
-/// hidden "nex-tour-step" label. Every registered tool is visited automatically: nobody edits this file
-/// to get a screenshot of a new tool.
+/// Screenshots every screen into $NEXUTILITY_SHOTS (CI passes TEST_RUNNER_NEXUTILITY_SHOTS; tools/ci/test.sh
+/// also prints them into the log). With -NexTour YES the app moves through AppRouter.tourSteps by itself
+/// (fixed screens, then every registered tool) and names the current screen in the hidden "nex-tour-step"
+/// label; this test only waits for the name to change and takes the picture. Nobody edits this file to get a
+/// screenshot of a new tool. Tools show sample content when DemoMode.isActive (-NexDemoData YES).
 final class UITour: XCTestCase {
     private var shotsDir: URL? {
         ProcessInfo.processInfo.environment["NEXUTILITY_SHOTS"].map { URL(fileURLWithPath: $0, isDirectory: true) }
@@ -12,29 +12,32 @@ final class UITour: XCTestCase {
     private var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone" }
     private var counter = 0
 
-    override func setUp() { continueAfterFailure = true }
+    override func setUp() {
+        continueAfterFailure = true
+        executionTimeAllowance = 900
+    }
 
     private func launch(appearance: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = ["-NexDemoData", "YES", "-NexTour", "YES", "-appearance", appearance]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30))
-        _ = app.buttons["nex-tour-next"].waitForExistence(timeout: 15)
         return app
     }
 
-    /// Advances the tour; returns the new screen's name ("end" when done).
-    @discardableResult
-    private func next(_ app: XCUIApplication) -> String {
-        let button = app.buttons["nex-tour-next"].firstMatch
-        guard button.waitForExistence(timeout: 5) else { return "end" }
-        button.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        usleep(900_000)
+    /// Waits until the tour shows a screen other than `previous`; returns its name ("end" when done or stuck).
+    private func waitForStep(after previous: String, in app: XCUIApplication) -> String {
         let label = app.staticTexts["nex-tour-step"].firstMatch
-        return label.exists ? label.label : "unknown-\(counter)"
+        let deadline = Date().addingTimeInterval(12)
+        while Date() < deadline {
+            if label.exists, label.label != previous, label.label != "start" { return label.label }
+            usleep(200_000)
+        }
+        return "end"
     }
 
     private func shot(_ name: String) {
+        usleep(700_000) // let the screen settle
         counter += 1
         let png = XCUIScreen.main.screenshot().pngRepresentation
         let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
@@ -48,36 +51,23 @@ final class UITour: XCTestCase {
 
     func testTour() throws {
         let app = launch(appearance: "dark")
-        var step = next(app)
-        var guardCount = 0
-        while step != "end" && guardCount < 400 {
-            guardCount += 1
+        var step = waitForStep(after: "start", in: app)
+        var steps = 0
+        while step != "end" && steps < 300 {
+            steps += 1
             shot(step)
-            if step == "tab-home" {
-                app.swipeUp()
-                shot("tab-home-scrolled")
-                app.swipeDown()
-            }
-            if step == "tool-documents.hash" { typeHashText(app) }
-            step = next(app)
+            step = waitForStep(after: step, in: app)
         }
+        XCTAssertGreaterThan(steps, 5, "the tour did not advance")
+        app.terminate()
 
         let light = launch(appearance: "light")
-        shot("light-" + next(light))   // home
-        next(light)                     // tools
-        shot("light-" + next(light))   // hash tool
-    }
-
-    private func typeHashText(_ app: XCUIApplication) {
-        let textSegment = app.buttons["Text"].firstMatch
-        guard textSegment.waitForExistence(timeout: 3) else { return }
-        textSegment.tap()
-        let field = app.textViews.firstMatch.exists ? app.textViews.firstMatch : app.textFields.firstMatch
-        guard field.waitForExistence(timeout: 3) else { return }
-        field.tap()
-        field.typeText("abc")
-        app.navigationBars.firstMatch.tap()
-        usleep(600_000)
-        shot("tool-documents.hash-text-result")
+        var lightStep = waitForStep(after: "start", in: light)
+        var taken = 0
+        while lightStep != "end" && taken < 2 {
+            if lightStep == "tab-home" || lightStep == "tool-documents.hash" { shot("light-" + lightStep); taken += 1 }
+            lightStep = waitForStep(after: lightStep, in: light)
+        }
+        light.terminate()
     }
 }

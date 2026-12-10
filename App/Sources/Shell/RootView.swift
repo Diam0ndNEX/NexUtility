@@ -34,16 +34,20 @@ struct RootView: View {
         .overlay(alignment: .bottom) { JobBanner() }
         .overlay(alignment: .topLeading) {
             if UserDefaults.standard.bool(forKey: "NexTour") {
-                VStack(spacing: 0) {
-                    Button("Tour Next") { router.advanceTour() }
-                        .accessibilityIdentifier("nex-tour-next")
-                        .frame(width: 12, height: 12)
-                    Text(router.tourStepName.isEmpty ? "start" : router.tourStepName)
-                        .font(.system(size: 2))
-                        .accessibilityIdentifier("nex-tour-step")
-                        .frame(width: 12, height: 4)
-                }
-                .opacity(0.05)
+                // The tour advances itself; UITests/UITour.swift waits for the label to change and screenshots.
+                Text(router.tourStepName.isEmpty ? "start" : router.tourStepName)
+                    .font(.system(size: 2))
+                    .accessibilityIdentifier("nex-tour-step")
+                    .frame(width: 12, height: 4)
+                    .opacity(0.05)
+                    .allowsHitTesting(false)
+                    .task {
+                        try? await Task.sleep(nanoseconds: 2_500_000_000)
+                        while router.tourStepName != "end" {
+                            router.advanceTour()
+                            try? await Task.sleep(nanoseconds: 2_600_000_000)
+                        }
+                    }
             }
         }
     }
