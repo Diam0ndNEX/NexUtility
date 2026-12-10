@@ -505,13 +505,13 @@ public enum Punycode {
     /// "münchen.de" → "xn--mnchen-3ya.de". Keeps a scheme and path if a full URL is pasted.
     public static func encodeDomain(_ s: String) throws -> String {
         try mapHost(s) { label in
-            label.unicodeScalars.allSatisfy(\.isASCII) ? label : "xn--" + (try encode(label.lowercased()))
+            try label.unicodeScalars.allSatisfy(\.isASCII) ? label : "xn--" + encode(label.lowercased())
         }
     }
 
     public static func decodeDomain(_ s: String) throws -> String {
         try mapHost(s) { label in
-            label.lowercased().hasPrefix("xn--") ? try decode(String(label.dropFirst(4))) : label
+            try label.lowercased().hasPrefix("xn--") ? decode(String(label.dropFirst(4))) : label
         }
     }
 
