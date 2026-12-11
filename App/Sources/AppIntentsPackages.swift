@@ -50,3 +50,21 @@ enum AppIntentRouter {
 extension Notification.Name {
     static let nexOpenTool = Notification.Name("NexUtilityOpenTool")
 }
+
+/// App Shortcuts: ready-made Siri and Spotlight phrases (the only AppShortcutsProvider in the app).
+struct NexUtilityShortcuts: AppShortcutsProvider {
+    static var appShortcuts: [AppShortcut] {
+        AppShortcut(intent: MergePDFsIntent(),
+                    phrases: ["Merge PDFs with \(.applicationName)", "Combine PDFs in \(.applicationName)"],
+                    shortTitle: "Merge PDFs", systemImageName: "doc.on.doc")
+        AppShortcut(intent: CompressPDFIntent(),
+                    phrases: ["Compress a PDF with \(.applicationName)", "Shrink a PDF in \(.applicationName)"],
+                    shortTitle: "Compress PDF", systemImageName: "arrow.down.doc")
+        AppShortcut(intent: ImagesToPDFIntent(),
+                    phrases: ["Make a PDF from images with \(.applicationName)", "Images to PDF in \(.applicationName)"],
+                    shortTitle: "Images to PDF", systemImageName: "photo.on.rectangle")
+        AppShortcut(intent: OCRToTextIntent(),
+                    phrases: ["Recognize text with \(.applicationName)", "Scan text in \(.applicationName)"],
+                    shortTitle: "Recognize Text", systemImageName: "text.viewfinder")
+    }
+}
