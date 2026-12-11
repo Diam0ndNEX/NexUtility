@@ -10,9 +10,11 @@ let package = Package(
     dependencies: [
         .package(path: "../NexCore"),
         .package(path: "../NexUI"),
+        // WebP encoding (ImageIO only decodes WebP). BSD licence.
+        .package(url: "https://github.com/SDWebImage/libwebp-Xcode.git", from: "1.5.0"),
     ],
     targets: [
-        .target(name: "NexMedia", dependencies: ["NexCore", "NexUI"]),
+        .target(name: "NexMedia", dependencies: ["NexCore", "NexUI", .product(name: "libwebp", package: "libwebp-Xcode")]),
         .testTarget(name: "NexMediaTests", dependencies: ["NexMedia"]),
     ],
     swiftLanguageModes: [.v5]

@@ -9,7 +9,19 @@ public enum NexMediaModule: ToolModule {
 
     @MainActor public static var tools: [ToolDescriptor] {
         [
-            // Add tools here, e.g. ExampleTool.descriptor,
+            // Image lab and privacy
+            ImageConvertTool.descriptor,
+            ImageResizeTool.descriptor,
+            ImageStitchTool.descriptor,
+            WatermarkTool.descriptor,
+            ColorExtractTool.descriptor,
+            MetadataTool.descriptor,
+            RedactTool.descriptor,
+            IDPhotoTool.descriptor,
+            GIFMakerTool.descriptor,
+            HDRConvertTool.descriptor,
+            EnhanceTool.descriptor,
+            PhotoCleanerTool.descriptor,
         ]
     }
 }
