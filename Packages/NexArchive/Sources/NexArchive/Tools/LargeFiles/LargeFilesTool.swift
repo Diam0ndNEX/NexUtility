@@ -32,7 +32,7 @@ struct LargeFilesToolView: View {
             Button { if !folders.contains(NexPaths.documents) { folders.append(NexPaths.documents) } } label: {
                 Label("Add NexUtility Files", systemImage: "internaldrive")
             }
-            ForEach(folders, id: \.self) { Label($0.lastPathComponent, systemImage: "folder") }
+            ForEach(folders, id: \.self) { Label($0 == NexPaths.documents ? "NexUtility Files" : $0.lastPathComponent, systemImage: "folder") }
                 .onDelete { folders.remove(atOffsets: $0) }
         } options: {
             Picker("At Least", selection: $options.minimumSize) {
