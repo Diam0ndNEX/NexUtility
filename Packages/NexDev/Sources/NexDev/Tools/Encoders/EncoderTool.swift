@@ -26,7 +26,7 @@ struct EncoderView: View {
     @AppStorage("dev.encode.charset") private var charset: TextCharset = .utf8
     @AppStorage("dev.encode.wrap") private var wrap = 0
     @State private var source: Source = .text
-    @State private var input = ""
+    @State private var input = DemoMode.isActive ? "Grüße aus Wien! 👋 https://example.com/?q=a b" : ""
     @State private var output = ""
     @State private var error: String?
     @State private var fileURL: URL?

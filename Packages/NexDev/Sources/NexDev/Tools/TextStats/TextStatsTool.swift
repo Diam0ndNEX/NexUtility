@@ -16,7 +16,7 @@ public enum TextStatsTool {
 }
 
 struct TextStatsView: View {
-    @State private var input = ""
+    @State private var input = DemoMode.isActive ? "NexUtility bundles the tools of many small apps into one place. It works offline, keeps your files on your device and syncs with iCloud.\n\nEvery tool has history, favorites and Shortcuts actions." : ""
     @State private var stats = TextStats()
 
     var body: some View {

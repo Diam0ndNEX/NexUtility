@@ -66,7 +66,7 @@ struct CalculatorGroupView: View {
             }
             ForEach(calc.fields) { f in fieldView(f) }
         } options: {
-            Button(role: .destructive) { values[calc.id] = nil; save() } label: { Label("Reset to Example Values", systemImage: "arrow.counterclockwise") }
+            Button { values[calc.id] = nil; save() } label: { Label("Reset to Example Values", systemImage: "arrow.counterclockwise") }
             if !calc.footnote.isEmpty { HintText(calc.footnote) }
         } result: {
             let outputs = calc.run(values[calc.id] ?? [:])
@@ -93,6 +93,11 @@ struct CalculatorGroupView: View {
                 })
     }
 
+    /// Units are written with € in the catalog; show the device's own currency symbol instead.
+    private func unitText(_ unit: String) -> String {
+        unit.replacingOccurrences(of: "€", with: Locale.current.currencySymbol ?? "€")
+    }
+
     private func save() {
         if let d = try? JSONEncoder().encode(values) { storedValues = d }
     }
@@ -104,7 +109,7 @@ struct CalculatorGroupView: View {
                 HStack(spacing: 4) {
                     TextField(f.label, value: binding(f), format: .number.precision(.fractionLength(0...6)))
                         .keyboardType(.decimalPad).multilineTextAlignment(.trailing).monospacedDigit()
-                    if !f.unit.isEmpty { Text(f.unit).foregroundStyle(.secondary).font(.callout) }
+                    if !f.unit.isEmpty { Text(unitText(f.unit)).foregroundStyle(.secondary).font(.callout) }
                 }
             }
         case .integer:
@@ -114,7 +119,7 @@ struct CalculatorGroupView: View {
                     HStack(spacing: 4) {
                         TextField(f.label, value: b, format: .number.precision(.fractionLength(0)))
                             .keyboardType(.numberPad).multilineTextAlignment(.trailing).monospacedDigit().frame(maxWidth: 80)
-                        if !f.unit.isEmpty { Text(f.unit).foregroundStyle(.secondary).font(.callout) }
+                        if !f.unit.isEmpty { Text(unitText(f.unit)).foregroundStyle(.secondary).font(.callout) }
                     }
                 }
             }
