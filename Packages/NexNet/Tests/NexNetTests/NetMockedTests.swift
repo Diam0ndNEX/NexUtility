@@ -155,7 +155,7 @@ private struct MockSpeedBackend: SpeedBackend {
     func close() {}
 }
 
-@Suite(.serialized) struct SpeedEngineMockTests {
+@Suite(.serialized, .timeLimit(.minutes(2))) struct SpeedEngineMockTests {
     static let online = PathSnapshot(satisfied: true, interfaces: [.wifi], isExpensive: false, isConstrained: false,
                                      supportsIPv4: true, supportsIPv6: true, supportsDNS: true, vpnActive: false)
 

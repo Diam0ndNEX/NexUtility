@@ -94,11 +94,13 @@ private func rawHTTP(_ port: UInt16, _ request: String, body: Data = Data()) asy
     let c = NWConnection(host: "127.0.0.1", port: NWEndpoint.Port(rawValue: port)!, using: .tcp)
     c.start(queue: DispatchQueue(label: "test.http"))
     defer { c.cancel() }
+    // Hard stop: a blocked receive can't hang the whole test run.
+    DispatchQueue.global().asyncAfter(deadline: .now() + 10) { c.cancel() }
     try await c.sendData(Data(request.utf8) + body)
     var all = Data()
     let deadline = Date().addingTimeInterval(10)
     while Date() < deadline {
-        let (d, complete) = try await c.receiveData()
+        guard let (d, complete) = try? await c.receiveData() else { break }
         if let d { all.append(d) }
         if complete || d == nil || d?.isEmpty == true { break }
     }
@@ -110,7 +112,7 @@ private func rawHTTP(_ port: UInt16, _ request: String, body: Data = Data()) asy
     return (status, headers, Data(all[end...]))
 }
 
-@Suite(.serialized) struct FileServerLoopbackTests {
+@Suite(.serialized, .timeLimit(.minutes(2))) struct FileServerLoopbackTests {
     func makeRoot() throws -> URL {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("nexnet-share-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -210,7 +212,7 @@ private func rawHTTP(_ port: UInt16, _ request: String, body: Data = Data()) asy
     }
 }
 
-@Suite struct LoopbackProbeTests {
+@Suite(.timeLimit(.minutes(1))) struct LoopbackProbeTests {
     /// A real TCP connect to a listener on this device: open vs refused.
     @Test func tcpProbeAgainstLocalListener() async throws {
         let root = FileManager.default.temporaryDirectory
