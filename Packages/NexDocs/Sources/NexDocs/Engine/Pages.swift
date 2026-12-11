@@ -133,7 +133,14 @@ enum SampleDocs {
         let map = a.append(doc)
         for i in 0..<doc.pageCount { a.addBookmark("Chapter \(i + 1)", page: map[i] ?? i) }
         let temp = url.deletingLastPathComponent().appendingPathComponent(UUID().uuidString + ".pdf")
-        try PDFWriter.write(a.finish(), to: temp)
+        a.copyAttributes(of: doc)
+        let out = a.finish()
+        var attrs = out.documentAttributes ?? [:]
+        attrs[PDFDocumentAttribute.titleAttribute] = title
+        attrs[PDFDocumentAttribute.authorAttribute] = "NexUtility"
+        attrs[PDFDocumentAttribute.subjectAttribute] = "Sample document"
+        out.documentAttributes = attrs
+        try PDFWriter.write(out, to: temp)
         _ = try FileManager.default.replaceItemAt(url, withItemAt: temp)
     }
 

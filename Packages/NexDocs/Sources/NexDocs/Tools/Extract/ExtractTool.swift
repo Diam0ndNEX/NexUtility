@@ -36,7 +36,10 @@ struct ExtractToolView: View {
         ToolScreen(runTitle: "Extract", canRun: !sources.isEmpty && !options.pages.isEmpty, run: { await run() }) {
             DocsFileList(sources: $sources)
             VStack(alignment: .leading, spacing: 4) {
-                TextField("Pages", text: $options.pages)
+                LabeledContent("Pages") {
+                    TextField("all", text: $options.pages)
+                        .multilineTextAlignment(.trailing)
+                }
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                 Text("For example 1-3, 7, 10-end, odd, even or all").font(.caption).foregroundStyle(.secondary)
