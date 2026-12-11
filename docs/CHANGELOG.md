@@ -42,3 +42,8 @@
 - Media, image lab and privacy: image converter (HEIC/WebP/PNG/JPG/AVIF…, fit to file size), exact resize, stitch
   (scrolling screenshots), watermark, colour extractor, metadata viewer/cleaner, privacy redactor, ID photo maker,
   GIF/animation maker, HDR converter, Photo Enhance (restore, denoise, sharpen, colorize, upscale to 8K) and Photo Cleaner.
+- Network: Speed Test (Cloudflare or M-Lab, latency under load, history, CSV, gaming/video/streaming readiness),
+  Ping (ICMP, TCP, HTTP; up to 4 hosts), Traceroute, DNS Lookup (compare servers, propagation, email SPF/DMARC/DKIM),
+  DNS Benchmark, Whois (RDAP), Port Scanner, Port Check, LAN Scanner, Wake-on-LAN, IP Info, IPv6 Test, Website Test
+  (redirects, timing, certificates, security headers), Network Check (quick, full, batch), Download Time, Data Usage
+  and Wi-Fi Transfer (browser upload/download, folders as zip, WebDAV, PIN).
