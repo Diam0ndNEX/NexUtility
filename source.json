@@ -20,12 +20,21 @@
       "iconURL": "https://raw.githubusercontent.com/Diam0ndNEX/NexUtility/source/icon.png",
       "tintColor": "#22D3EE",
       "category": "utilities",
-      "version": "0.1.113",
-      "versionDate": "2026-12-11T02:07:52Z",
+      "version": "0.1.118",
+      "versionDate": "2026-12-11T02:39:36Z",
       "versionDescription": "- App shell for iPhone and iPad: Home (search, quick actions, favorites, recents, activity, categories), Tools\n  (categories › tools › tool, three columns on iPad), Files, History, Settings and Search.\n- Settings: appearance (Dark default, Light, Follow System), accent colours, units, haptics, storage, about.\n- Inbox for shared files, Open In, Paste and Import. Share extension and Home Screen widget.\n- Capability Check: shows which capabilities survived signing, with a report to copy.\n- First tool: Hash and Checksum (MD5, SHA-1, SHA-256/384/512, CRC32, compare).\n- iPhone tab bar: Home, Tools, Files, Settings and Search (History moved under Home, ⌘Y), so nothing hides in \"More\".\n- Tools: options fold away after a run on iPhone; on iPad input and result sit side by side only when there's room.\n- History groups by Today / Yesterday / weekday. Capability Check starts with a summary of what matters.\n- Shared hooks: Shortcuts (App Intents package per group + Open Tool action), background jobs (Live Activity\n  progress for long jobs), 120 Hz on iPhone, Picture-in-Picture background mode, UI tour of every tool.\n- Documents: PDF Workbench (page grid: reorder, rotate, delete, duplicate, blank pages, extract), Merge (bookmarks,\n  scanner interleave), Split (every N, ranges, bookmarks, file size, single pages), Extract Pages (PDF or images),\n  Rotate, Compress (levels, custom DPI, target size; text never rasterized), Searchable PDF (OCR to PDF, text,\n  Markdown, tables as CSV), Images to",
-      "downloadURL": "https://github.com/Diam0ndNEX/NexUtility/releases/download/v0.1.113/NexUtility.ipa",
-      "size": 7107021,
+      "downloadURL": "https://github.com/Diam0ndNEX/NexUtility/releases/download/v0.1.118/NexUtility.ipa",
+      "size": 7107341,
       "versions": [
+        {
+          "version": "0.1.118",
+          "buildVersion": "118",
+          "date": "2026-12-11T02:39:36Z",
+          "localizedDescription": "- App shell for iPhone and iPad: Home (search, quick actions, favorites, recents, activity, categories), Tools\n  (categories › tools › tool, three columns on iPad), Files, History, Settings and Search.\n- Settings: appearance (Dark default, Light, Follow System), accent colours, units, haptics, storage, about.\n- Inbox for shared files, Open In, Paste and Import. Share extension and Home Screen widget.\n- Capability Check: shows which capabilities survived signing, with a report to copy.\n- First tool: Hash and Checksum (MD5, SHA-1, SHA-256/384/512, CRC32, compare).\n- iPhone tab bar: Home, Tools, Files, Settings and Search (History moved under Home, ⌘Y), so nothing hides in \"More\".\n- Tools: options fold away after a run on iPhone; on iPad input and result sit side by side only when there's room.\n- History groups by Today / Yesterday / weekday. Capability Check starts with a summary of what matters.\n- Shared hooks: Shortcuts (App Intents package per group + Open Tool action), background jobs (Live Activity\n  progress for long jobs), 120 Hz on iPhone, Picture-in-Picture background mode, UI tour of every tool.\n- Documents: PDF Workbench (page grid: reorder, rotate, delete, duplicate, blank pages, extract), Merge (bookmarks,\n  scanner interleave), Split (every N, ranges, bookmarks, file size, single pages), Extract Pages (PDF or images),\n  Rotate, Compress (levels, custom DPI, target size; text never rasterized), Searchable PDF (OCR to PDF, text,\n  Markdown, tables as CSV), Images to",
+          "downloadURL": "https://github.com/Diam0ndNEX/NexUtility/releases/download/v0.1.118/NexUtility.ipa",
+          "size": 7107341,
+          "minOSVersion": "27.0"
+        },
         {
           "version": "0.1.113",
           "buildVersion": "113",
@@ -96,12 +105,21 @@
       "iconURL": "https://raw.githubusercontent.com/Diam0ndNEX/NexUtility/source/icon.png",
       "tintColor": "#22D3EE",
       "category": "utilities",
-      "version": "0.1.113",
-      "versionDate": "2026-12-11T02:07:52Z",
+      "version": "0.1.118",
+      "versionDate": "2026-12-11T02:39:36Z",
       "versionDescription": "- App shell for iPhone and iPad: Home (search, quick actions, favorites, recents, activity, categories), Tools\n  (categories › tools › tool, three columns on iPad), Files, History, Settings and Search.\n- Settings: appearance (Dark default, Light, Follow System), accent colours, units, haptics, storage, about.\n- Inbox for shared files, Open In, Paste and Import. Share extension and Home Screen widget.\n- Capability Check: shows which capabilities survived signing, with a report to copy.\n- First tool: Hash and Checksum (MD5, SHA-1, SHA-256/384/512, CRC32, compare).\n- iPhone tab bar: Home, Tools, Files, Settings and Search (History moved under Home, ⌘Y), so nothing hides in \"More\".\n- Tools: options fold away after a run on iPhone; on iPad input and result sit side by side only when there's room.\n- History groups by Today / Yesterday / weekday. Capability Check starts with a summary of what matters.\n- Shared hooks: Shortcuts (App Intents package per group + Open Tool action), background jobs (Live Activity\n  progress for long jobs), 120 Hz on iPhone, Picture-in-Picture background mode, UI tour of every tool.\n- Documents: PDF Workbench (page grid: reorder, rotate, delete, duplicate, blank pages, extract), Merge (bookmarks,\n  scanner interleave), Split (every N, ranges, bookmarks, file size, single pages), Extract Pages (PDF or images),\n  Rotate, Compress (levels, custom DPI, target size; text never rasterized), Searchable PDF (OCR to PDF, text,\n  Markdown, tables as CSV), Images to",
-      "downloadURL": "https://github.com/Diam0ndNEX/NexUtility/releases/download/v0.1.113/NexUtility-Check.ipa",
-      "size": 7106890,
+      "downloadURL": "https://github.com/Diam0ndNEX/NexUtility/releases/download/v0.1.118/NexUtility-Check.ipa",
+      "size": 7107204,
       "versions": [
+        {
+          "version": "0.1.118",
+          "buildVersion": "118",
+          "date": "2026-12-11T02:39:36Z",
+          "localizedDescription": "- App shell for iPhone and iPad: Home (search, quick actions, favorites, recents, activity, categories), Tools\n  (categories › tools › tool, three columns on iPad), Files, History, Settings and Search.\n- Settings: appearance (Dark default, Light, Follow System), accent colours, units, haptics, storage, about.\n- Inbox for shared files, Open In, Paste and Import. Share extension and Home Screen widget.\n- Capability Check: shows which capabilities survived signing, with a report to copy.\n- First tool: Hash and Checksum (MD5, SHA-1, SHA-256/384/512, CRC32, compare).\n- iPhone tab bar: Home, Tools, Files, Settings and Search (History moved under Home, ⌘Y), so nothing hides in \"More\".\n- Tools: options fold away after a run on iPhone; on iPad input and result sit side by side only when there's room.\n- History groups by Today / Yesterday / weekday. Capability Check starts with a summary of what matters.\n- Shared hooks: Shortcuts (App Intents package per group + Open Tool action), background jobs (Live Activity\n  progress for long jobs), 120 Hz on iPhone, Picture-in-Picture background mode, UI tour of every tool.\n- Documents: PDF Workbench (page grid: reorder, rotate, delete, duplicate, blank pages, extract), Merge (bookmarks,\n  scanner interleave), Split (every N, ranges, bookmarks, file size, single pages), Extract Pages (PDF or images),\n  Rotate, Compress (levels, custom DPI, target size; text never rasterized), Searchable PDF (OCR to PDF, text,\n  Markdown, tables as CSV), Images to",
+          "downloadURL": "https://github.com/Diam0ndNEX/NexUtility/releases/download/v0.1.118/NexUtility-Check.ipa",
+          "size": 7107204,
+          "minOSVersion": "27.0"
+        },
         {
           "version": "0.1.113",
           "buildVersion": "113",
@@ -118,15 +136,6 @@
           "localizedDescription": "- App shell for iPhone and iPad: Home (search, quick actions, favorites, recents, activity, categories), Tools\n  (categories › tools › tool, three columns on iPad), Files, History, Settings and Search.\n- Settings: appearance (Dark default, Light, Follow System), accent colours, units, haptics, storage, about.\n- Inbox for shared files, Open In, Paste and Import. Share extension and Home Screen widget.\n- Capability Check: shows which capabilities survived signing, with a report to copy.\n- First tool: Hash and Checksum (MD5, SHA-1, SHA-256/384/512, CRC32, compare).\n- iPhone tab bar: Home, Tools, Files, Settings and Search (History moved under Home, ⌘Y), so nothing hides in \"More\".\n- Tools: options fold away after a run on iPhone; on iPad input and result sit side by side only when there's room.\n- History groups by Today / Yesterday / weekday. Capability Check starts with a summary of what matters.\n- Shared hooks: Shortcuts (App Intents package per group + Open Tool action), background jobs (Live Activity\n  progress for long jobs), 120 Hz on iPhone, Picture-in-Picture background mode, UI tour of every tool.\n- Documents: PDF Workbench (page grid: reorder, rotate, delete, duplicate, blank pages, extract), Merge (bookmarks,\n  scanner interleave), Split (every N, ranges, bookmarks, file size, single pages), Extract Pages (PDF or images),\n  Rotate, Compress (levels, custom DPI, target size; text never rasterized), Searchable PDF (OCR to PDF, text,\n  Markdown, tables as CSV), Images to",
           "downloadURL": "https://github.com/Diam0ndNEX/NexUtility/releases/download/v0.1.109/NexUtility-Check.ipa",
           "size": 7098824,
-          "minOSVersion": "27.0"
-        },
-        {
-          "version": "0.1.106",
-          "buildVersion": "106",
-          "date": "2026-12-11T01:03:29Z",
-          "localizedDescription": "- App shell for iPhone and iPad: Home (search, quick actions, favorites, recents, activity, categories), Tools\n  (categories › tools › tool, three columns on iPad), Files, History, Settings and Search.\n- Settings: appearance (Dark default, Light, Follow System), accent colours, units, haptics, storage, about.\n- Inbox for shared files, Open In, Paste and Import. Share extension and Home Screen widget.\n- Capability Check: shows which capabilities survived signing, with a report to copy.\n- First tool: Hash and Checksum (MD5, SHA-1, SHA-256/384/512, CRC32, compare).\n- iPhone tab bar: Home, Tools, Files, Settings and Search (History moved under Home, ⌘Y), so nothing hides in \"More\".\n- Tools: options fold away after a run on iPhone; on iPad input and result sit side by side only when there's room.\n- History groups by Today / Yesterday / weekday. Capability Check starts with a summary of what matters.\n- Shared hooks: Shortcuts (App Intents package per group + Open Tool action), background jobs (Live Activity\n  progress for long jobs), 120 Hz on iPhone, Picture-in-Picture background mode, UI tour of every tool.\n- Documents: PDF Workbench (page grid: reorder, rotate, delete, duplicate, blank pages, extract), Merge (bookmarks,\n  scanner interleave), Split (every N, ranges, bookmarks, file size, single pages), Extract Pages (PDF or images),\n  Rotate, Compress (levels, custom DPI, target size; text never rasterized), Searchable PDF (OCR to PDF, text,\n  Markdown, tables as CSV), Images to",
-          "downloadURL": "https://github.com/Diam0ndNEX/NexUtility/releases/download/v0.1.106/NexUtility-Check.ipa",
-          "size": 4658441,
           "minOSVersion": "27.0"
         }
       ],
