@@ -18,7 +18,7 @@ public enum TextToolkitTool {
 }
 
 struct TextToolkitView: View {
-    @State private var input = ""
+    @State private var input = DemoMode.isActive ? "banana\nApple\ncherry\napple\n  Banana  \ndate" : ""
     @State private var steps: [TextAction] = []
     @State private var output = ""
     @State private var error: String?
