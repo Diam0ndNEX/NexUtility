@@ -12,6 +12,10 @@
 - History groups by Today / Yesterday / weekday. Capability Check starts with a summary of what matters.
 - Shared hooks: Shortcuts (App Intents package per group + Open Tool action), background jobs (Live Activity
   progress for long jobs), 120 Hz on iPhone, Picture-in-Picture background mode, UI tour of every tool.
+- Video and audio: Video Compressor (presets, target size, batch), Video Converter (MP4/MOV, HEVC/H.264/ProRes, resize,
+  rotate, flip, crop, speed, HDR to SDR, MKV/WebM via FFmpeg), Video Trimmer (frame-accurate, several parts, mute sections, lossless), Join
+  Videos, Video Frames, Extract Audio (lossless copy), Audio Converter (M4A, MP3, ALAC, FLAC, WAV, AIFF, OGG, Opus, M4R; loudness,
+  fades, silence, speed, join, split) and Audio Tags (M4A, MP3, FLAC with cover art).
 - Documents: PDF Workbench (page grid: reorder, rotate, delete, duplicate, blank pages, extract), Merge (bookmarks,
   scanner interleave), Split (every N, ranges, bookmarks, file size, single pages), Extract Pages (PDF or images),
   Rotate, Compress (levels, custom DPI, target size; text never rasterized), Searchable PDF (OCR to PDF, text,
