@@ -31,3 +31,7 @@
 - Everyday: Loan and Mortgage, Date Calculator (Austrian holidays), Screen Ruler and Protractor, and calculator groups
   for health, percent, shopping, money, electronics, home and renovation, work, travel and shipping.
 - Shortcuts actions for encoding, JSON, links, text case, passwords, QR codes, encryption, dates and loans.
+- Device and diagnostics: live system monitor, system info, guided checkup with PDF report, display/touch/Pencil,
+  sensors, GPS, Face ID, cameras, LiDAR, buttons, speakers and mics, tone generator, haptics, audio route, AirPods
+  head tracking, Bluetooth, NFC (iPhone only), controllers, sound meter, storage speed, stress test, clipboard
+  history, fonts, locale, battery log, battery health and crash log reader, web fingerprint, floating PiP monitors.
