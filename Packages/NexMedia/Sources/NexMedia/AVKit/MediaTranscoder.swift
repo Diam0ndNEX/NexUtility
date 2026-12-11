@@ -157,6 +157,8 @@ final class MediaTranscoder: @unchecked Sendable {
                     writer.cancelWriting()
                     cont.resume(throwing: MediaError("Reading the source failed: \(Self.describe(e))"))
                 } else {
+                    // End exactly at the composition's length (speed changes, AAC padding).
+                    if media.duration > 0 { writer.endSession(atSourceTime: CMTime(seconds: media.duration, preferredTimescale: 600)) }
                     writer.finishWriting {
                         if writer.status == .completed {
                             progress(1)
