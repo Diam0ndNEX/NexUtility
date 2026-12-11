@@ -9,7 +9,9 @@ public enum NexEverydayModule: ToolModule {
 
     @MainActor public static var tools: [ToolDescriptor] {
         [
-            // Add tools here, e.g. ExampleTool.descriptor,
-        ]
+            LoanTool.descriptor,
+            DateCalcTool.descriptor,
+            RulerTool.descriptor,
+        ] + CalculatorTools.descriptors
     }
 }
