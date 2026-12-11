@@ -25,11 +25,13 @@ let package = Package(
     dependencies: [
         .package(path: "../NexCore"),
         .package(path: "../NexUI"),
+        // WebP encoding (ImageIO only decodes WebP). BSD licence.
+        .package(url: "https://github.com/SDWebImage/libwebp-Xcode.git", from: "1.5.0"),
     ],
     targets: ffmpegLibs.map { .binaryTarget(name: $0.name, url: "\(ffmpegBase)/\($0.name).xcframework.zip", checksum: $0.checksum) } + [
         .target(
             name: "NexMedia",
-            dependencies: ["NexCore", "NexUI"] + ffmpegLibs.map { .target(name: $0.name) },
+            dependencies: ["NexCore", "NexUI", .product(name: "libwebp", package: "libwebp-Xcode")] + ffmpegLibs.map { .target(name: $0.name) },
             linkerSettings: [.linkedLibrary("z"), .linkedLibrary("bz2"), .linkedLibrary("c++"), .linkedLibrary("iconv"),
                              .linkedFramework("AudioToolbox"), .linkedFramework("CoreMedia"), .linkedFramework("VideoToolbox")]
         ),

@@ -18,6 +18,19 @@ public enum NexMediaModule: ToolModule {
             ExtractAudioTool.descriptor,
             AudioConvertTool.descriptor,
             AudioTagsTool.descriptor,
+            // Image lab and privacy
+            ImageConvertTool.descriptor,
+            ImageResizeTool.descriptor,
+            ImageStitchTool.descriptor,
+            WatermarkTool.descriptor,
+            ColorExtractTool.descriptor,
+            MetadataTool.descriptor,
+            RedactTool.descriptor,
+            IDPhotoTool.descriptor,
+            GIFMakerTool.descriptor,
+            HDRConvertTool.descriptor,
+            EnhanceTool.descriptor,
+            PhotoCleanerTool.descriptor,
         ]
     }
 }
