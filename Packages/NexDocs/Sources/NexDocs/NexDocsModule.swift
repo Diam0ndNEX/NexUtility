@@ -9,6 +9,21 @@ public enum NexDocsModule: ToolModule {
 
     @MainActor public static var tools: [ToolDescriptor] {
         [
+            WorkbenchTool.descriptor,
+            MergeTool.descriptor,
+            SplitTool.descriptor,
+            ExtractTool.descriptor,
+            RotateTool.descriptor,
+            CompressTool.descriptor,
+            OCRTool.descriptor,
+            ImagesToPDFTool.descriptor,
+            InfoTool.descriptor,
+            PasswordTool.descriptor,
+            StampTool.descriptor,
+            NUpTool.descriptor,
+            CropTool.descriptor,
+            FlattenTool.descriptor,
+            // Batch Rename lives in Archives & Files (archives.batch-rename); BatchRenameTool stays for its engine tests until merged there.
             HashTool.descriptor,
         ]
     }
