@@ -71,7 +71,7 @@ jobs:
     # Draft PRs skip (use workflow_dispatch on the branch for an on-demand check).
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - name: Restore caches
