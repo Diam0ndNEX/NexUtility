@@ -38,7 +38,10 @@ struct CropToolView: View {
                 Stepper("Left \(Int(options.leftMM)) mm", value: $options.leftMM, in: 0...150)
                 Stepper("Right \(Int(options.rightMM)) mm", value: $options.rightMM, in: 0...150)
             }
-            TextField("Pages", text: $options.pages).autocorrectionDisabled().textInputAutocapitalization(.never)
+            LabeledContent("Pages") {
+                TextField("all", text: $options.pages).autocorrectionDisabled().textInputAutocapitalization(.never)
+                    .multilineTextAlignment(.trailing)
+            }
             DocsOutputSection(output: $options.output)
         } result: {
             DocsResultSection(toolID: CropTool.id, result: result, error: error,

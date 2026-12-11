@@ -2,12 +2,12 @@ import SwiftUI
 import NexCore
 import NexUI
 
-/// Documents › Page Numbers and Watermark.
+/// Documents › Stamp Pages (page numbers and watermark).
 public enum StampTool {
     public static let id = "documents.pdf-stamp"
     public static let info = ToolInfo(
         id: id,
-        title: "Page Numbers and Watermark",
+        title: "Stamp Pages",
         subtitle: "Number pages (\"Page 1 of 10\") and stamp a text watermark, once or tiled",
         symbol: "number",
         category: .documents,
@@ -64,7 +64,10 @@ struct StampToolView: View {
                 Toggle("Tile Across the Page", isOn: $options.watermarkTile)
             }
             VStack(alignment: .leading, spacing: 4) {
-                TextField("Pages", text: $options.pages).autocorrectionDisabled().textInputAutocapitalization(.never)
+                LabeledContent("Pages") {
+                    TextField("all", text: $options.pages).autocorrectionDisabled().textInputAutocapitalization(.never)
+                        .multilineTextAlignment(.trailing)
+                }
                 Text("Pages that get a number or watermark: all, odd, 2-end…").font(.caption).foregroundStyle(.secondary)
             }
             DocsOutputSection(output: $options.output)

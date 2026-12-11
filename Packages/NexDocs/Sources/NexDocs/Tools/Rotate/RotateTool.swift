@@ -31,7 +31,10 @@ struct RotateToolView: View {
             }
             .pickerStyle(.segmented)
             VStack(alignment: .leading, spacing: 4) {
-                TextField("Pages", text: $options.pages)
+                LabeledContent("Pages") {
+                    TextField("all", text: $options.pages)
+                        .multilineTextAlignment(.trailing)
+                }
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                 Text("all, odd, even or ranges like 2-5, 9").font(.caption).foregroundStyle(.secondary)
