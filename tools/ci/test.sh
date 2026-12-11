@@ -81,8 +81,10 @@ if [ "$QUICK" != "1" ]; then
     args=(-NexDemoData YES -NexTour YES -appearance "$look" -NexShotsDir "$SHOTS" -NexShotPrefix "$prefix")
     [ -n "$only" ] && args+=(-NexTourOnly "$only")
     xcrun simctl terminate "$id" "$BID" >/dev/null 2>&1 || true
-    xcrun simctl launch "$id" "$BID" "${args[@]}" >/dev/null || { echo "launch failed on $dev"; return 1; }
     local t=$(date +%s)
+    xcrun simctl launch --terminate-running-process "$id" "$BID" "${args[@]}" >/dev/null || { echo "launch failed on $dev"; return 1; }
+    echo "$dev ${prefix:-dark-}launch: $(( $(date +%s) - t )) s"
+    t=$(date +%s)
     for _ in $(seq 1 300); do
       [ -f "$SHOTS/$dev-${prefix}done" ] && { echo "$dev ${prefix:-dark-}tour: $(( $(date +%s) - t )) s, $(cat "$SHOTS/$dev-${prefix}done" | tr -d '\n') shots"; return 0; }
       sleep 2
