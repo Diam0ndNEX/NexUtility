@@ -182,7 +182,7 @@ import NexCore
         #expect(ArchiveTree.indices(of: [top], in: entries) == [0, 1, 3])
     }
 
-    @Test func batchRenamePlan() throws {
+    @Test func batchRenamePlan() async throws {
         let dir = try ArchiveEngineTests.tempDir("ren")
         defer { try? FileManager.default.removeItem(at: dir) }
         let urls = try ["IMG_1.JPG", "IMG_2.JPG", "keep.txt"].map { n -> URL in
@@ -203,9 +203,18 @@ import NexCore
         n.separator = ""
         let clash = BatchRename.plan([urls[0]], rules: n)
         #expect(clash[0].newName == "keep1.JPG" && clash[0].problem == nil)
-        let renamed = try BatchRename.apply(plans)
-        #expect(renamed.map(\.lastPathComponent) == ["Trip 1.jpg", "Trip 2.jpg"])
+        var o = BatchRenameOperation.Options()
+        o.rules = r.stack
+        let ws = try ArchiveEngineTests.tempDir("ren-ws")
+        let record = try await BatchRenameOperation(folder: dir, items: plans.map { RenameItem.read($0.url) })
+            .run(options: o, context: JobContext(workspace: ws) { _ in })
+        #expect(Set(record.renamed.values.map(\.lastPathComponent)) == ["Trip 1.jpg", "Trip 2.jpg"])
         #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("Trip 2.jpg").path))
+        #expect(try BatchRenameOperation.undo(record, folder: dir) == 2)
+        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent("IMG_2.JPG").path))
+        var typed = RenameRules()
+        typed.fileTypes = "txt"
+        #expect(BatchRename.eligible(urls, rules: typed).map(\.lastPathComponent) == ["keep.txt"])
     }
 }
 
@@ -253,5 +262,55 @@ import NexCore
         CreatePreset.linuxTarball.apply(to: &o)
         #expect(o.format == .tarGz)
         #expect(CreatePreset.encrypted7z.needsPassword)
+    }
+}
+
+/// The rename engine's own checks (adopted from the Documents group with the engine).
+@Suite struct ArchiveRenameEngineTests {
+    private func item(_ name: String, taken: Date? = nil) -> RenameItem {
+        RenameItem(url: URL(fileURLWithPath: "/tmp/x/\(name)"), modified: Date(timeIntervalSince1970: 0), taken: taken)
+    }
+
+    @Test func rulesApplyInOrder() {
+        let items = [item("IMG_0001.JPG"), item("IMG_0002.JPG")]
+        let names = BatchRename.newNames(items, rules: [
+            .replace(find: "img_", with: "Trip ", caseSensitive: false),
+            .number(start: 1, step: 1, padding: 3, atStart: false, separator: "-"),
+            .changeExtension("jpg"),
+        ])
+        #expect(names == ["Trip 0001-001.jpg", "Trip 0002-002.jpg"])
+        #expect(BatchRename.newNames([item("Café Über.txt")], rules: [.transliterate]) == ["Cafe Uber.txt"])
+        #expect(BatchRename.newNames([item("a  b .txt")], rules: [.trim, .changeCase(.upper)]) == ["A B.txt"])
+        #expect(BatchRename.newNames([item("report-2024.pdf")], rules: [.regex(pattern: "(\\d{4})", template: "[$1]")]) == ["report-[2024].pdf"])
+        let taken = ISO8601DateFormatter().date(from: "2026-12-10T10:00:00Z")!
+        let photo = BatchRename.newNames([item("IMG_1.HEIC", taken: taken)], rules: RenameRules.presets[0].1.stack)
+        #expect(photo.first?.hasSuffix("_001.HEIC") == true)
+        #expect(photo.first?.hasPrefix("2026-12-") == true)
+    }
+
+    @Test func conflictsAreFound() {
+        let items = [item("a.txt"), item("b.txt")]
+        let names = BatchRename.newNames(items, rules: [.regex(pattern: ".*", template: "same")])
+        #expect(BatchRename.conflicts(items, newNames: names, existing: []) == [0, 1])
+        #expect(BatchRename.conflicts([item("a.txt")], newNames: ["c.txt"], existing: ["c.txt"]) == [0])
+        #expect(BatchRename.conflicts([item("a.txt"), item("b.txt")], newNames: ["b.txt", "a.txt"], existing: ["a.txt", "b.txt"]).isEmpty)
+    }
+
+    @Test func renameSwapsAndUndoes() async throws {
+        let folder = try ArchiveEngineTests.tempDir("swap")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for n in ["a.txt", "b.txt", "c.txt"] { try Data(n.utf8).write(to: folder.appendingPathComponent(n)) }
+        let items = ["a.txt", "b.txt"].map { RenameItem(url: folder.appendingPathComponent($0)) }
+        var o = BatchRenameOperation.Options()
+        o.rules = [.regex(pattern: "^a$", template: "TMP"), .regex(pattern: "^b$", template: "a"), .regex(pattern: "^TMP$", template: "b")]
+        let ws = try ArchiveEngineTests.tempDir("swap-ws")
+        let record = try await BatchRenameOperation(folder: folder, items: items).run(options: o, context: JobContext(workspace: ws) { _ in })
+        #expect(record.renamed.count == 2)
+        #expect(try String(contentsOf: folder.appendingPathComponent("a.txt"), encoding: .utf8) == "b.txt")
+        #expect(try String(contentsOf: folder.appendingPathComponent("b.txt"), encoding: .utf8) == "a.txt")
+        #expect(try BatchRenameOperation.undo(record, folder: folder) == 2)
+        #expect(try String(contentsOf: folder.appendingPathComponent("a.txt"), encoding: .utf8) == "a.txt")
+        let left = try FileManager.default.contentsOfDirectory(atPath: folder.path).filter { !$0.hasPrefix(".") }.sorted()
+        #expect(left == ["a.txt", "b.txt", "c.txt"])
     }
 }

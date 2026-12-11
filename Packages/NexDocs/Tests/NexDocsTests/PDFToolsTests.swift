@@ -403,6 +403,7 @@ func docsSources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) 
         #expect(OCREngine.csv([["a,b", "c\"d"], ["1", "2"]]) == "\"a,b\",\"c\"\"d\"\n1,2\n")
     }
 }
+<<<<<<< HEAD
 
 @Suite struct BatchRenameTests {
     private func item(_ name: String, taken: Date? = nil) -> RenameItem {
@@ -452,3 +453,5 @@ func docsSources(_ urls: URL...) -> [PDFSource] { urls.map { PDFSource(url: $0) 
         #expect(left == ["a.txt", "b.txt", "c.txt"])
     }
 }
+=======
+>>>>>>> origin/main

@@ -318,6 +318,7 @@ struct WorkbenchCell: View {
             thumbnail
                 .aspectRatio(0.75, contentMode: .fit)
                 .overlay(alignment: .topTrailing) {
+<<<<<<< HEAD
                     // Selected: filled tint check. Not selected: a light ring on a soft shade, so it reads on
                     // white pages without a heavy black dot.
                     Image(systemName: selected ? "checkmark.circle.fill" : "circle")
@@ -326,6 +327,12 @@ struct WorkbenchCell: View {
                         .foregroundStyle(selected ? Color.white : Color.white.opacity(0.95), selected ? Color.accentColor : .clear)
                         .background(Circle().fill(selected ? Color.accentColor : Color.black.opacity(0.18)).padding(2))
                         .shadow(color: .black.opacity(0.35), radius: 1.5, y: 0.5)
+=======
+                    Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundStyle(selected ? Color.accentColor : Color.secondary)
+                        .background(Circle().fill(.background).padding(2))
+>>>>>>> origin/main
                         .padding(6)
                 }
                 .overlay {

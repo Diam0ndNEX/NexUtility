@@ -9,7 +9,25 @@ public enum NexDevModule: ToolModule {
 
     @MainActor public static var tools: [ToolDescriptor] {
         [
-            // Add tools here, e.g. ExampleTool.descriptor,
+            TextToolkitTool.descriptor,
+            TextStatsTool.descriptor,
+            EncoderTool.descriptor,
+            JSONTool.descriptor,
+            RegexTool.descriptor,
+            DiffTool.descriptor,
+            TimestampTool.descriptor,
+            IdentifierTool.descriptor,
+            JWTTool.descriptor,
+            BaseConverterTool.descriptor,
+            UnicodeTool.descriptor,
+            URLParserTool.descriptor,
+            CronTool.descriptor,
+            ChmodTool.descriptor,
+            RedactTool.descriptor,
+            LinkCleanerTool.descriptor,
+            NumberSequenceTool.descriptor,
+            TranscribeTool.descriptor,
+            ColorTool.descriptor, QRTool.descriptor, EncryptTool.descriptor, PasswordTool.descriptor,
         ]
     }
 }

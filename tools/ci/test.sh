@@ -1,7 +1,7 @@
 #!/bin/bash
 # One simulator build, every package's unit tests on the iPhone simulator, then (main only) the UI tour on an
-# iPhone and an iPad simulator side by side. The simulators boot in the background while the app builds
-# (a first boot on a fresh runner takes minutes). The tour needs no XCUITest: the app walks every screen
+# iPhone and an iPad simulator side by side. The simulators boot
+# afterwards (a first boot on a fresh runner takes minutes). The tour needs no XCUITest: the app walks every screen
 # itself (App/Sources/Shell/TourCamera.swift), renders it into build/shots and exits.
 source "$(dirname "$0")/common.sh"
 
@@ -22,8 +22,6 @@ xcrun simctl list devices | grep -E "$IPHONE|$IPAD"
 
 QUICK="${NEXUTILITY_QUICK:-0}"
 SIMS=("$IPHONE"); [ "$QUICK" = "1" ] || SIMS+=("$IPAD")
-T_BOOT=$(date +%s)
-for id in "${SIMS[@]}"; do xcrun simctl boot "$id" >/dev/null 2>&1 || true; done
 
 SHOTS="$ROOT/build/shots"
 rm -rf "$SHOTS"; mkdir -p "$SHOTS"
@@ -38,15 +36,19 @@ T0=$(date +%s)
 xcodebuild "${COMMON[@]}" -destination 'generic/platform=iOS Simulator' -showBuildTimingSummary build-for-testing 2>&1 | tee build/build-for-testing.log \
   | grep -E "error:|\*\* TEST BUILD|Build Timing Summary|^[A-Za-z]+[A-Za-z ]* \| [0-9.]+ seconds" || true
 echo "build-for-testing: $(( $(date +%s) - T0 )) s"
+grep -A25 "Build Timing Summary" build/build-for-testing.log | grep -E "seconds" | sort -t'|' -k2 -rn | head -8 || true
 if ! grep -q "TEST BUILD SUCCEEDED" build/build-for-testing.log; then
   grep -E "error:" build/build-for-testing.log | head -40
   cp build/build-for-testing.log build/test.log
   echo "::error::test build failed"; exit 1
 fi
 
-step "wait for simulators"
+step "boot simulators"
+# Booting while compiling starved the build (27 s with a warm cache became 11-15 min), so boot afterwards.
+T_BOOT=$(date +%s)
+for id in "${SIMS[@]}"; do xcrun simctl boot "$id" >/dev/null 2>&1 || true; done
 for id in "${SIMS[@]}"; do xcrun simctl bootstatus "$id" -b >/dev/null 2>&1 || true; done
-echo "boot (overlapping the build): $(( $(date +%s) - T_BOOT )) s"
+echo "boot: $(( $(date +%s) - T_BOOT )) s"
 
 step "unit tests (iPhone)"
 T1=$(date +%s)

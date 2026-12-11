@@ -46,10 +46,14 @@ struct SplitToolView: View {
                 Stepper("Every \(options.everyN.counted("page"))", value: $options.everyN, in: 1...500)
             case .ranges:
                 VStack(alignment: .leading, spacing: 4) {
+<<<<<<< HEAD
                     LabeledContent("Ranges") {
                         TextField("1-3, 4-end", text: $options.ranges)
                             .multilineTextAlignment(.trailing)
                     }
+=======
+                    TextField("Ranges", text: $options.ranges)
+>>>>>>> origin/main
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                     Text("One file per part, for example 1-3, 4-10, 11-end").font(.caption).foregroundStyle(.secondary)

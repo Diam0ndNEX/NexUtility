@@ -7,7 +7,11 @@ public enum OCRTool {
     public static let id = "documents.pdf-ocr"
     public static let info = ToolInfo(
         id: id,
+<<<<<<< HEAD
         title: "Searchable PDF",
+=======
+        title: "Searchable PDF (OCR)",
+>>>>>>> origin/main
         subtitle: "Recognize text in scans and photos: searchable PDF, plain text, Markdown or tables as CSV",
         symbol: "text.viewfinder",
         category: .documents,
