@@ -224,7 +224,8 @@ private struct MockSpeedBackend: SpeedBackend {
     @Test func quickCheckAllGreen() async {
         let steps = await HealthCheck.run(options: HealthCheckOptions(), env: Self.env()) { _ in }
         #expect(steps.map(\.id) == ["connection", "router", "dns", "internet", "latency", "speed"])
-        #expect(steps.allSatisfy { $0.status == .pass }, "\(steps.map { "\($0.id)=\($0.status)" })")
+        let allPass = steps.allSatisfy { $0.status == .pass }
+        #expect(allPass, "\(steps.map { "\($0.id)=\($0.status)" })")
         let report = HealthCheck.report(steps, mode: .quick).text
         #expect(report.contains("Network check (Quick)") && report.contains("OK · 8.00 ms"))
     }
@@ -232,7 +233,8 @@ private struct MockSpeedBackend: SpeedBackend {
     @Test func offlineSkipsTheRest() async {
         let steps = await HealthCheck.run(options: HealthCheckOptions(), env: Self.env(online: false)) { _ in }
         #expect(steps.first?.status == .fail)
-        #expect(steps.dropFirst().allSatisfy { $0.status == .skipped })
+        let restSkipped = steps.dropFirst().allSatisfy { $0.status == .skipped }
+        #expect(restSkipped)
     }
 
     @Test func fullModeAddsChecks() async {
@@ -243,7 +245,8 @@ private struct MockSpeedBackend: SpeedBackend {
         #expect(steps.first { $0.id == "mtu" }?.value == "1500 bytes")
         #expect(steps.first { $0.id == "bufferbloat" }?.status == .warn) // 60 ms extra = grade C
         #expect(steps.first { $0.id == "dnsbench" }?.status == .warn)
-        #expect(!steps.contains { $0.status == .pending || $0.status == .running })
+        let unfinished = steps.contains { $0.status == .pending || $0.status == .running }
+        #expect(!unfinished)
     }
 
     @Test func batchTargets() async {

@@ -120,7 +120,8 @@ import Foundation
 
     @Test func localInterfacesReadable() {
         // The simulator always has loopback.
-        #expect(Interfaces.addresses().contains { $0.isLoopback })
+        let hasLoopback = Interfaces.addresses().contains { $0.isLoopback }
+        #expect(hasLoopback)
     }
 }
 
@@ -256,11 +257,13 @@ import Foundation
         #expect(EmailDNS.reviewSPF(["v=spf1 +all"]).first?.level == .bad)
         #expect(EmailDNS.reviewSPF(["v=spf1 a -all", "v=spf1 mx -all"]).first?.title == "Several SPF records")
         let many = "v=spf1 " + (1...11).map { "include:s\($0).example.com" }.joined(separator: " ") + " -all"
-        #expect(EmailDNS.reviewSPF([many]).contains { $0.title.contains("11 DNS lookups") })
+        let tooMany = EmailDNS.reviewSPF([many]).contains { $0.title.contains("11 DNS lookups") }
+        #expect(tooMany)
         #expect(EmailDNS.reviewDMARC(nil).first?.level == .bad)
         #expect(EmailDNS.reviewDMARC("v=DMARC1; p=reject; rua=mailto:x@example.com").first?.level == .good)
         #expect(EmailDNS.reviewDMARC("v=DMARC1; p=none").first?.level == .warning)
-        #expect(EmailDNS.reviewDMARC("v=DMARC1; p=quarantine; pct=50").contains { $0.title.contains("50%") })
+        let partial = EmailDNS.reviewDMARC("v=DMARC1; p=quarantine; pct=50").contains { $0.title.contains("50%") }
+        #expect(partial)
     }
 
     @Test func whoisText() {
@@ -302,7 +305,8 @@ import Foundation
         #expect(r.abuse == "abuse@iana.org")
         #expect(r.nameServers == ["a.iana-servers.net"])
         #expect(r.expires != nil && r.created != nil)
-        #expect(r.fields.contains { $0.label == "DNSSEC" && $0.value == "Signed" })
+        let signed = r.fields.contains { $0.label == "DNSSEC" && $0.value == "Signed" }
+        #expect(signed)
         #expect(WhoisClient.parseRDAP(Data("nope".utf8), query: "x", kind: .domain) == nil)
     }
 
@@ -341,7 +345,8 @@ import Foundation
         #expect(WakeOnLAN.parseMAC("aa:bb:cc") == nil)
         #expect(WakeOnLAN.parseMAC("zz:bb:cc:dd:ee:ff") == nil)
         let pkt = WakeOnLAN.magicPacket(mac: [1, 2, 3, 4, 5, 6])
-        #expect(pkt.count == 102 && pkt.prefix(6).allSatisfy { $0 == 0xFF } && Array(pkt[96..<102]) == [1, 2, 3, 4, 5, 6])
+        let syncOK = pkt.prefix(6).allSatisfy { $0 == 0xFF }
+        #expect(pkt.count == 102 && syncOK && Array(pkt[96..<102]) == [1, 2, 3, 4, 5, 6])
         #expect(WakeOnLAN.formatMAC([0xA, 0xB, 0xC, 0xD, 0xE, 0xF]) == "0A:0B:0C:0D:0E:0F")
 
         var reply = [UInt8](repeating: 0, count: 57)
@@ -398,13 +403,15 @@ import Foundation
 
     @Test func readinessThresholds() {
         let good = Readiness.evaluate(.init(downloadBps: 200e6, uploadBps: 30e6, latency: 12, jitter: 2, loss: 0, loadedLatency: 40))
-        #expect(good.allSatisfy { $0.verdict == .pass })
+        let allGood = good.allSatisfy { $0.verdict == .pass }
+        #expect(allGood)
         let bad = Readiness.evaluate(.init(downloadBps: 2e6, uploadBps: 0.5e6, latency: 180, jitter: 40, loss: 0.04, loadedLatency: 600))
         #expect(bad.first { $0.use == "Online gaming" }?.verdict == .fail)
         #expect(bad.first { $0.use == "Video calls" }?.verdict == .fail)
         let mid = Readiness.evaluate(.init(downloadBps: 25e6, uploadBps: 10e6, latency: 30, jitter: 5, loss: 0, loadedLatency: 60))
         #expect(mid.first { $0.use == "4K streaming" }?.verdict == .borderline)
-        #expect(Readiness.evaluate(.init()).allSatisfy { $0.verdict == .unknown })
+        let allUnknown = Readiness.evaluate(.init()).allSatisfy { $0.verdict == .unknown }
+        #expect(allUnknown)
     }
 
     @Test func reliabilityAndCSV() {
@@ -449,7 +456,8 @@ import Foundation
     @Test func securityGrade() {
         let all = WebsiteTester.securityHeaderChecks(headers: [("strict-transport-security", "max-age=1"), ("Content-Security-Policy", "default-src 'self'; frame-ancestors 'none'"),
                                                                ("X-Content-Type-Options", "nosniff"), ("Referrer-Policy", "no-referrer"), ("Permissions-Policy", "camera=()")], https: true)
-        #expect(all.allSatisfy(\.present))
+        let allPresent = all.allSatisfy { $0.present }
+        #expect(allPresent)
         #expect(WebsiteTester.grade(all, https: true) == "A+")
         let none = WebsiteTester.securityHeaderChecks(headers: [], https: true)
         #expect(WebsiteTester.grade(none, https: true) == "F")
