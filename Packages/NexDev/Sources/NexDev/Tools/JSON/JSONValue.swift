@@ -150,7 +150,7 @@ public struct JSONParser {
     private var duplicates: [String] = []
     private var usedExtensions = false
     private var depth = 0
-    static let maxDepth = 512
+    static let maxDepth = 200   // deep recursion overflows the 512 KB stack of background threads
 
     public static func parse(_ text: String, lenient: Bool = true) throws -> JSONParseResult {
         var p = JSONParser(bytes: Array(text.utf8), lenient: lenient)
