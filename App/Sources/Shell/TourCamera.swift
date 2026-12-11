@@ -23,6 +23,10 @@ enum TourCamera {
         let filter = Self.only
         let settle: Duration = directory == nil ? .seconds(4.5) : .seconds(1.6)
         while true {
+            if router.showingInbox { // let the sheet finish closing before the next screen
+                router.showingInbox = false
+                try? await Task.sleep(for: .seconds(1.2))
+            }
             router.advanceTour()
             let step = router.tourStepName
             if step == "end" { break }

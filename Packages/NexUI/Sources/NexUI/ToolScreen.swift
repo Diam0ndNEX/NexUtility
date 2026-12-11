@@ -3,7 +3,9 @@ import NexCore
 
 /// The standard layout every tool uses: input, options, result, and a Run button.
 /// iPhone (compact width): one scrolling column with a sticky Run button at the bottom.
-/// iPad (regular width): input and result side by side, options in a trailing inspector.
+/// iPad with room (detail area at least 1000 pt): input and result side by side, options in a trailing
+/// inspector. Narrower iPad layouts (portrait with the sidebar, Split View) use the iPhone column, because
+/// there the inspector would float over the input and result.
 public struct ToolScreen<Input: View, Options: View, Result: View>: View {
     private let runTitle: String
     private let canRun: Bool
@@ -31,8 +33,8 @@ public struct ToolScreen<Input: View, Options: View, Result: View>: View {
     public var body: some View {
         GeometryReader { geo in
             Group {
-                if sizeClass == .regular {
-                    wide(sideBySide: geo.size.width - (showInspector ? 320 : 0) >= 700)
+                if sizeClass == .regular && geo.size.width >= 1000 {
+                    wide(sideBySide: geo.size.width - (showInspector && hasOptions ? 320 : 0) >= 700)
                 } else {
                     narrow
                 }
@@ -40,6 +42,8 @@ public struct ToolScreen<Input: View, Options: View, Result: View>: View {
         }
         .safeAreaInset(edge: .bottom) { runBar }
     }
+
+    private var hasOptions: Bool { Options.self != EmptyView.self }
 
     /// iPhone: input, options (collapsible, folds after a run so the result is in view), result.
     private var narrow: some View {
@@ -73,7 +77,7 @@ public struct ToolScreen<Input: View, Options: View, Result: View>: View {
                 }
             }
         }
-        .inspector(isPresented: $showInspector) {
+        .inspector(isPresented: Binding(get: { showInspector && hasOptions }, set: { showInspector = $0 })) {
             Form { Section("Options") { options } }
                 .inspectorColumnWidth(min: 260, ideal: 320, max: 420)
         }
@@ -94,7 +98,7 @@ public struct ToolScreen<Input: View, Options: View, Result: View>: View {
                 Task {
                     await run()
                     running = false
-                    if sizeClass != .regular { withAnimation { optionsExpanded = false } }
+                    withAnimation { optionsExpanded = false }
                 }
             } label: {
                 HStack {
