@@ -32,11 +32,12 @@ final class MediaTranscoder: @unchecked Sendable {
         self.media = media; self.settings = settings; self.outputURL = outputURL; self.progress = progress
     }
 
+    private var started = false
     private var isCancelled: Bool { lock.lock(); defer { lock.unlock() }; return cancelled }
 
     private func cancel() {
-        lock.lock(); cancelled = true; lock.unlock()
-        reader?.cancelReading()
+        lock.lock(); cancelled = true; let r = started ? reader : nil; lock.unlock()
+        r?.cancelReading()
     }
 
     func run() async throws {
@@ -102,9 +103,16 @@ final class MediaTranscoder: @unchecked Sendable {
     }
 
     private func pump(reader: AVAssetReader, writer: AVAssetWriter, pairs: [(AVAssetReaderOutput, AVAssetWriterInput, Bool)]) async throws {
-        guard reader.startReading() else {
+        // startReading raises if the reader was cancelled first, so check before.
+        lock.lock()
+        if cancelled { lock.unlock(); throw CancellationError() }
+        let began = reader.startReading()   // under the lock, so cancel() can't slip in between
+        started = true
+        lock.unlock()
+        guard began else {
             throw MediaError("Reading failed: \(reader.error?.localizedDescription ?? "unknown error")")
         }
+        if isCancelled { reader.cancelReading(); writer.cancelWriting(); throw CancellationError() }
         guard writer.startWriting() else {
             reader.cancelReading()
             throw MediaError("Writing failed: \(writer.error?.localizedDescription ?? "unknown error")")
