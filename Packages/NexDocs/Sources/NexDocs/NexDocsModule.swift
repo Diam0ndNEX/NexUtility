@@ -23,7 +23,7 @@ public enum NexDocsModule: ToolModule {
             NUpTool.descriptor,
             CropTool.descriptor,
             FlattenTool.descriptor,
-            // Batch Rename lives in Archives & Files (archives.batch-rename); BatchRenameTool stays for its engine tests until merged there.
+            // Batch Rename lives in Archives & Files (archives.batch-rename).
             HashTool.descriptor,
         ]
     }
